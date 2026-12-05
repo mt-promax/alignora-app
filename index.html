@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-erLnygTJ1AHXzb0Qav2rDTIbAd2mrAf0ZZZln2g4u1g=' 'sha256-Ki+gmLJEqCrzYHU494GBX39btWihkztSslWqFlKZyKA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-VxLT24y1lG6QWydGkmS4kAPRQVKPy3VlHXo08KbqJXo=' 'sha256-Ki+gmLJEqCrzYHU494GBX39btWihkztSslWqFlKZyKA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -80,13 +80,18 @@
           if (w.merge) { const { error } = await sb.rpc(w.merge[0], Object.assign({ p_patch: o }, w.merge[1])); fail(error, 'Could not save ' + path); return; } const cur = await this.get(); await this.set(Object.assign({}, cur.data() || {}, o)); },
         async delete() { if (!w || w.log) return; let q = sb.from(w.t).delete(); for (const c in w.key) q = q.eq(c, w.key[c]); const { error } = await q; fail(error, 'Could not delete ' + path); }
       }; },
-    // collection(path).onSnapshot(cb, err): cb gets every document of the collection now, and again whenever one changes
+    // collection(path).onSnapshot(cb, err): cb gets every document of the collection now, and again whenever one changes.
+    // The whole collection is read once; after that a change message carries the changed row, which replaces that one row,
+    // so a busy lab does not download every case again on every save. The whole collection is read again only when the
+    // message cannot be trusted alone: a deleted row, a row too large for the message (errors), or a change during a read.
     collection(path) { const w = whereAll(path);
-      return { onSnapshot(cb, err) { if (!w || !okKey(w.f)) { setTimeout(() => cb({ docs: [] }), 0); return () => {}; } let dead = 0, tm = 0;
-        const load = async () => { if (dead) return; let q = sb.from(w.t).select('*'); for (const c in (w.f || {})) q = q.eq(c, w.f[c]); const { data, error } = await q; if (dead) return; if (error) { if (err) err(error); return; } cb({ docs: (data || []).map(r => ({ id: r[w.idc], data: () => toDoc(w, r) })) }); };
+      return { onSnapshot(cb, err) { if (!w || !okKey(w.f)) { setTimeout(() => cb({ docs: [] }), 0); return () => {}; } let dead = 0, tm = 0, tm2 = 0, busy = 0, again = 0, rows = null;
+        const emit = () => { if (dead || !rows) return; cb({ docs: [...rows.values()].map(r => ({ id: r[w.idc], data: () => toDoc(w, r) })) }); };
+        const load = async () => { if (dead) return; busy = 1; again = 0; let q = sb.from(w.t).select('*'); for (const c in (w.f || {})) q = q.eq(c, w.f[c]); const { data, error } = await q; busy = 0; if (dead) return; if (error) { if (err) err(error); return; } rows = new Map((data || []).map(r => [String(r[w.idc]), r])); emit(); if (again) soon(); };
         const soon = () => { clearTimeout(tm); tm = setTimeout(load, 60); };
-        const ch = sb.channel('c:' + path + ':' + Math.random().toString(36).slice(2)).on('postgres_changes', Object.assign({ event: '*', schema: 'public', table: w.t }, w.f ? { filter: 'uid=eq.' + w.f.uid } : {}), soon).subscribe();
-        load(); return () => { dead = 1; clearTimeout(tm); sb.removeChannel(ch); }; } }; }
+        const change = m => { const r = m && m.new; if (busy) { again = 1; return; } if (!rows || m.eventType === 'DELETE' || (m.errors && m.errors.length) || !r || r[w.idc] == null || (w.f && r.uid !== w.f.uid)) { soon(); return; } rows.set(String(r[w.idc]), r); clearTimeout(tm2); tm2 = setTimeout(emit, 60); };
+        const ch = sb.channel('c:' + path + ':' + Math.random().toString(36).slice(2)).on('postgres_changes', Object.assign({ event: '*', schema: 'public', table: w.t }, w.f ? { filter: 'uid=eq.' + w.f.uid } : {}), change).subscribe();
+        load(); return () => { dead = 1; clearTimeout(tm); clearTimeout(tm2); sb.removeChannel(ch); }; } }; }
   };
 
   // ---------- files
@@ -1025,6 +1030,8 @@ body.onapp .offapp{display:none!important}
 header .wrap{justify-content:space-between}
 #sbtn{white-space:nowrap}
 @media screen{body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{flex:1 0 auto}}
+/* Request access: the trap field robots fill and people never see */
+.hpf{position:absolute!important;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
 <body data-role="guest" class="onapp">
