@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-vFcHeOUfTlBk6faiCdt2ACWvBEOZTXqQ/gESuPFTB4M='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-7BPrDM10mwMXGnEAbZOS6FLZnFwx/Mhl9oy5l43s4hc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -487,6 +487,9 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,42px);max-width:16em}
 .pch{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 20px 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif}
 .pcard .hint{margin:4px 0 0;color:var(--muted);font-size:14px}
 .pcard .track{margin:16px 0 20px}.pcard .track li{padding:5px 0;font-size:15px}.pcard .track li:after{top:23px;bottom:-5px}
+.pdl{margin:16px 0 0;padding:12px 0;border-block:1px solid var(--line);display:grid;gap:6px;font-size:14px}.pdl div{display:flex;justify-content:space-between;gap:16px}.pdl dt{color:var(--muted);flex:none}.pdl dd{margin:0;text-align:end;font-weight:600}
+.pcard .track li b{display:block;font-weight:600}.pcard .track li span{display:block;font-size:13px;color:var(--muted)}.pcard .track li:not(.done):not(.now) b{font-weight:400}
+.pmsg{margin:0 0 20px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--teal) 12%,var(--surface));font-size:14px}.pmsg b{display:block;font-size:13px;color:var(--muted);font-weight:600}.pmsg span{display:block}
 .pbtn{display:inline-block;padding:8px 18px;border-radius:999px;background:var(--teal);color:#04201C;font-weight:600;font-size:14px}
 .fm img{height:26px;vertical-align:middle;margin-inline-end:10px}
 .steps{list-style:none;display:flex;gap:10px;padding:0;margin:0 0 28px;flex-wrap:wrap}
@@ -3258,6 +3261,15 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Doctors see only their own cases. Alignora staff see every case. Open a case to see its details, progress and 3D setup.":"يرى كل طبيب حالاته فقط، ويرى فريق ألاينورا كل الحالات. افتح أي حالة لترى تفاصيلها وسير العمل والتصميم ثلاثي الأبعاد.",
  "Portal demo":"عرض تجريبي للبوابة",
  "Sample case":"حالة تجريبية",
+ "Chief concern":"الشكوى الرئيسية",
+ "Crowded lower front teeth":"تزاحم الأسنان الأمامية السفلية",
+ "Arches":"الفكّان المطلوب علاجهما",
+ "Scans, X-ray and photos":"مسح ضوئي وأشعة وصور",
+ "Records checked":"تم فحص السجلات",
+ "Setup prepared by a planner":"أعدّ مخطِّط العلاج التصميم",
+ "Waiting for your decision":"في انتظار قرارك",
+ "Planner":"مخطِّط العلاج",
+ "The 3D setup is ready for your review.":"التصميم ثلاثي الأبعاد جاهز لمراجعتك.",
  "A made-up case that shows what a doctor sees in the portal. It is not one of your cases, and nothing you do here is saved.":"حالة غير حقيقية توضّح ما يراه الطبيب في البوابة. ليست من حالاتك، ولا يُحفظ أي شيء تفعله هنا.",
  "Try it: open the report, send a message, approve the setup or request a revision.":"جرّب: افتح التقرير، أرسل رسالة، اعتمد التصميم أو اطلب تعديلًا.",
  "Start the demo again":"ابدأ العرض التجريبي من جديد",
