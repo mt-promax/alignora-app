@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-fij55vb+o3lESyvmcGNJ4NSTCGL+s9HqIb7ddDrAIJc=' 'sha256-9Hm9XnSPyORsoWDdlPKXXPYJhMGyQuaeSRrgCeWQhAE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-vFcHeOUfTlBk6faiCdt2ACWvBEOZTXqQ/gESuPFTB4M='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -138,6 +138,9 @@
     // Requests from the Request access form, for admins: the ones still waiting, and marking one as answered.
     async requests() { const { data, error } = await sb.from('access_requests').select('id,at,data').eq('status', 'new').order('at', { ascending: true }).limit(100); if (error) return []; return (data || []).map(r => Object.assign({}, r.data || {}, { id: r.id, at: Date.parse(r.at) || 0 })); },
     async requestDone(id, status) { const { error } = await sb.from('access_requests').update({ status, by_uid: uid(), done_at: new Date().toISOString() }).eq('id', id); fail(error, 'Could not save the answer'); },
+    // Messages from the site's Contact form and Feedback button (sent without sign-in), for staff: the latest ones, and marking one as handled.
+    async contacts() { const { data, error } = await sb.from('contact_messages').select('id,at,data,status').order('at', { ascending: false }).limit(60); if (error) return []; return (data || []).map(r => Object.assign({}, r.data || {}, { id: r.id, at: Date.parse(r.at) || 0, done: r.status === 'done' ? 1 : 0 })); },
+    async contactDone(id) { const { error } = await sb.from('contact_messages').update({ status: 'done', by_uid: uid(), done_at: new Date().toISOString() }).eq('id', id); fail(error, 'Could not mark the message as handled'); },
     // An admin invites a person: the server function "invite" (supabase/functions/invite) makes the account and sends the email.
     async invite(email) { const { data, error } = await sb.functions.invoke('invite', { body: { email } }); if (error) { let m = ''; try { m = (await error.context.json()).error; } catch (e) { m = ''; } throw new Error(m || 'The invitation could not be sent.'); } return data; },
     // The second step for sign-in: a code from an authenticator app, on top of the emailed code. The database enforces it
@@ -1082,7 +1085,7 @@ summary:after{transition:transform .2s ease,background-size .2s ease}
 @supports (interpolate-size:allow-keywords){@media(prefers-reduced-motion:no-preference){:root{interpolate-size:allow-keywords}details::details-content{block-size:0;overflow:clip;overflow-clip-margin:8px;transition:block-size .2s ease,content-visibility .2s allow-discrete}details[open]::details-content{block-size:auto}}}
 :root[dir=rtl]{--rd:-1}
 @keyframes sl{from{opacity:0;transform:translateX(calc(var(--sd,1)*var(--rd,1)*24px))}}
-@media(prefers-reduced-motion:no-preference){#cf[data-dir=fwd] fieldset:not([hidden]),#reg[data-dir=fwd] .r2,#cf[data-dir=back] fieldset:not([hidden]),#reg[data-dir=back] .r1{animation:sl .18s ease-out}#cf[data-dir=back],#reg[data-dir=back]{--sd:-1}}
+@media(prefers-reduced-motion:no-preference){#cf[data-dir=fwd] fieldset:not([hidden]),#reg[data-dir=fwd] .r2,#cf[data-dir=back] fieldset:not([hidden]),#reg[data-dir=back] .r1{animation:sl .26s ease-out}#cf[data-dir=back],#reg[data-dir=back]{--sd:-1}}
 header nav{position:relative}
 nav.nbar::before{content:"";position:absolute;left:0;top:calc(var(--ny) - 2px);width:var(--nw);height:2px;background:var(--ink);transform:translateX(var(--nx));pointer-events:none}
 nav.nbar2::before{transition:transform .2s ease,width .2s ease}
@@ -2592,12 +2595,14 @@ const brRead=()=>[...document.querySelectorAll('[id^=brn]')].map(x=>{const i=x.i
   catch(err){BUSY=0;toast('Could not save: '+(err.message||err.code||'error'))}finally{if(sv)bzOff(t)}t.disabled=false;if(okd&&sv&&TBAD===tb0)okTick('[data-ac="'+a+'"]')})}
 /* ---- staff: contact changes to confirm, and the team (admin only) ---- */
 /* ---- contact form: a signed-in visitor's messages are kept in inbox/{their id} (one document per sender); staff read them under "Website messages" ---- */
-let INBOX={},FBOX={},ARQ=[],ARQT=0;const FBT=window.ALIGNORA_BACKEND?'feedback':'inbox'; // on the real website feedback reports have their own place, read by admins only
+let INBOX={},FBOX={},ARQ=[],ARQT=0,CMS=[],CMT=0;const FBT=window.ALIGNORA_BACKEND?'feedback':'inbox'; // on the real website feedback reports have their own place, read by admins only
 // Requests from the Request access form (real website, admins only): loaded when the Staff area is drawn, at most once a minute.
 async function arqLoad(force){if(!USR||!USR.requests||!isAdm()||(!force&&Date.now()-ARQT<6e4))return;ARQT=Date.now();let L=[],W=MFAW;try{L=await USR.requests();if(USR.mfa)W=await USR.mfa.who()}catch(e){return}if(JSON.stringify([L,W])!==JSON.stringify([ARQ,MFAW])){ARQ=L;MFAW=W;SLAST='';sdraw()}}
+// Messages sent from the public site without sign-in (Contact form, Feedback button): loaded like the requests above, for all staff.
+async function cmLoad(force){if(!USR||!USR.contacts||ROLE!=='staff'||(!force&&Date.now()-CMT<6e4))return;CMT=Date.now();let L=[];try{L=await USR.contacts()}catch(e){return}if(JSON.stringify(L)!==JSON.stringify(CMS)){CMS=L;SLAST='';sdraw()}}
 window.sendContact=async(n,e,t)=>{if(!DB||!UID||REAL==='guest')return false;
  try{const r=DB.doc('inbox/'+UID),o=(await r.get()).data()||{};await r.set({msgs:(o.msgs||[]).concat({n:String(n).slice(0,120),e:String(e).slice(0,200),t:String(t).slice(0,4000),at:Date.now()}).slice(-40)});return true}catch(x){return false}};
-function inboxHTML(){const L=[];Object.keys(INBOX).forEach(u=>((INBOX[u]||{}).msgs||[]).forEach(m=>{if(m.k!=='fb'||isAdm())L.push({u,m,b:'inbox'})}));if(isAdm())Object.keys(FBOX).forEach(u=>((FBOX[u]||{}).msgs||[]).forEach(m=>L.push({u,m,b:FBT})));if(!L.length)return''; // feedback reports are for admins only
+function inboxHTML(){const L=[];Object.keys(INBOX).forEach(u=>((INBOX[u]||{}).msgs||[]).forEach(m=>{if(m.k!=='fb'||isAdm())L.push({u,m,b:'inbox'})}));if(isAdm())Object.keys(FBOX).forEach(u=>((FBOX[u]||{}).msgs||[]).forEach(m=>L.push({u,m,b:FBT})));CMS.forEach(c=>{if(c.k!=='fb'||isAdm())L.push({u:c.id,m:Object.assign({by:'staff'},c),b:'cm'})});if(!L.length)return''; // feedback reports are for admins only
  L.sort((a,b)=>b.m.at-a.m.at);const nw=L.filter(x=>!x.m.done).length;
  return`<details style="margin-bottom:18px"${nw?' open':''}><summary>Website messages and feedback (${nw} new)</summary><ul>${L.slice(0,60).map(x=>`<li style="margin-bottom:10px">${x.m.k==='fb'?`<span class="fbtag">${E(x.m.cat||'Feedback')}</span> `:''}<b>${E(x.m.n||'Someone')}</b> <span class="hint">${E(x.m.e||'')} · ${when(x.m.at)}</span><div style="white-space:pre-wrap">${E(x.m.t||'')}</div>${x.m.k==='fb'?(x.m.ctx?`<details class="fbctx"><summary>Technical details</summary><ul>${fbRows(x.m.ctx)}</ul></details>`:'<small class="hint">No technical details shared. </small>'):''}${x.m.done?`<small class="hint">Handled by ${E(x.m.by||'staff')}</small>`:`<button class="btn ghost sm" data-s="inbdone" data-u="${E(x.u)}" data-b="${E(x.b)}" data-i="${+x.m.at||0}">Mark as handled</button>`}</li>`).join('')}</ul></details>`}
 function pendHTML(){const P=Object.keys(DOCS).filter(k=>DOCS[k]&&DOCS[k].pend);if(!P.length)return'';
@@ -2617,6 +2622,7 @@ function teamHTML(){const ks=Object.keys(STAFF);
 async function teamAct(a,t,$){const u=t.dataset.u;
  if(a==='cconf'||a==='crej'){const d=Object.assign({},DOCS[u]||{}),p=d.pend||{};if(a==='cconf'){if(p.email!=null)d.email=p.email;if(p.phone!=null)d.phone=p.phone}d.chg=(d.chg||[]).concat({at:Date.now(),email:p.email,phone:p.phone,s:a==='cconf'?'confirmed':'rejected',by:(me()||{}).name||'staff'});d.pend=null;
   await DB.doc('doctors/'+u).set(d);DOCS[u]=d;SLAST='';sdraw();toast(a==='cconf'?'Contact details confirmed.':'Change rejected.',1);return}
+ if(a==='inbdone'&&t.dataset.b==='cm'){try{await USR.contactDone(u)}catch(err){toast(err.message||'Could not save.');return}await cmLoad(1);toast('Marked as handled.',1);return}
  if(a==='inbdone'){const fb=t.dataset.b===FBT&&FBT!=='inbox',at=+t.dataset.i,ms=(((fb?FBOX:INBOX)[u]||{}).msgs||[]).map(m=>m.at===at?Object.assign({},m,{done:1,by:(me()||{}).name||'staff'}):m);await DB.doc((fb?FBT:'inbox')+'/'+u).set({msgs:ms});toast('Marked as handled.',1);return}
  if(!isAdm())return;SOPEN.team=1;
  if(a==='tsearch'){const q=$('tq').value.trim();TS=USR&&USR.search?await USR.search(q):[];if(!TS.length&&q)toast(USR&&USR.invite?'No account has that address. Invite them above.':'No one found. Share this page with them as an Editor first.')}
@@ -2853,7 +2859,7 @@ function sdetail(c){const I=gi(c),d=I.draft,rv=I.review||{},ed=canEd(c),ck=chk(c
   ${(c.plans||[]).length?`<b>Versions released</b><ul>${c.plans.map(x=>`<li>Version ${E(x.v)} · ${when(x.at)} · released by ${E(x.by||'staff')} · ${+(x.up||[]).length||0} upper and ${+(x.lo||[]).length||0} lower files</li>`).join('')}</ul>`:''}
   ${(c.decisions||[]).length?`<b>Doctor’s decisions</b><ul>${c.decisions.map(x=>`<li>${when(x.at)} · ${x.type==='approved'?'Approved':'Revision requested on'} version ${E(x.v)} · ${E(x.name||'the doctor')}${x.reason?' · '+E(x.reason)+(x.note?': '+E(x.note):''):''}</li>`).join('')}</ul>`:''}</details></div>
  <aside class="conv" aria-label="Doctor conversation"><b>Doctor conversation</b><div class="msgs">${(c.msgs||[]).map(m=>`<div class="bub${m.w==='staff'?' me':''}"><small>${m.w==='staff'?'Alignora':'Doctor'} · ${when(m.at)}</small>${E(m.t)}</div>`).join('')||'<p class="hint">No messages</p>'}</div><textarea id="xms" rows="3" placeholder="Reply to the doctor" aria-label="Reply"></textarea><button class="btn sm" data-s="msg">Send</button></aside></div>`}
-function sdraw(){arqLoad();if(!MFA&&ROLE==='staff')mfaLoad();const b=document.getElementById('staffbody');if(!b)return;
+function sdraw(){arqLoad();cmLoad();if(!MFA&&ROLE==='staff')mfaLoad();const b=document.getElementById('staffbody');if(!b)return;
  if(ROLE!=='staff'){b.innerHTML='<div class="card"><h3>Staff only</h3><p>This area is for Alignora staff accounts. Open this page while signed in to your staff account.</p></div>';return}
  if(!me()){if(!STAFFOK){if(!b.innerHTML)b.innerHTML='<p class="hint">Loading the staff area…</p>';return}if(SLAST==='prof'||SLAST==='noprof')return;
   if(isAdm()){SLAST='prof';b.innerHTML=`<div class="card"><h3>Set up your admin profile</h3><p>One time only. As the admin you then add the other staff members and their roles under Team.</p><div class="g"><label>Name<input id="snm" autocomplete="name" autocapitalize="words" maxlength="120"></label><label>Role<select id="srl"><option>Admin</option></select></label></div><div style="margin-top:14px"><button class="btn" data-s="prof">Save profile</button></div></div>`}
@@ -3100,7 +3106,8 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Message":"الرسالة",
  "Send message":"إرسال الرسالة",
  "Message sent. Alignora staff will reply by email.":"تم إرسال الرسالة. سيردّ عليك فريق ألاينورا بالبريد الإلكتروني.",
- "Your message could not be saved here because you are not signed in to the portal. Please send it by WhatsApp or email, using the links on this page.":"تعذّر حفظ رسالتك هنا لأنك لم تسجّل الدخول إلى البوابة. من فضلك أرسلها عبر واتساب أو البريد الإلكتروني من الروابط في هذه الصفحة.",
+ "Your message could not be sent. Please send it by WhatsApp or email, using the links on this page.":"تعذّر إرسال رسالتك. من فضلك أرسلها عبر واتساب أو البريد الإلكتروني من الروابط في هذه الصفحة.",
+ "Email (optional)":"البريد الإلكتروني (اختياري)",
  "Alignora on Instagram":"ألاينورا على إنستغرام",
  "Alignora on Facebook":"ألاينورا على فيسبوك",
  "Chat with Alignora on WhatsApp":"تحدّث مع ألاينورا على واتساب",
@@ -3738,7 +3745,6 @@ const I18N=(()=>{const ATT=['placeholder','aria-label','title','alt'],TN=new Wea
   if(lang==='en'&&mo){mo.disconnect();mo=null}
   try{window.setTitle&&setTitle()}catch(e){}}
  return{set,get:()=>lang}})();
-
 /* ---- feedback: a floating button (bottom corner, every page) opens a small form for suggestions, bugs and other issues.
    A report is saved in inbox/{sender id} with k:'fb' and is listed for admins on the staff page. The page cannot send email;
    that needs the real website. Technical details (page, role, case, browser, recent error messages) are attached only if
@@ -3749,19 +3755,23 @@ addEventListener('unhandledrejection',e=>{FBLOG.err.push(String(e.reason&&(e.rea
 const fbPage=fbHash;
 addEventListener('hashchange',()=>{FBLOG.trail.push(fbPage());FBLOG.trail=FBLOG.trail.slice(-6)});
 function fbCtx(){const m=/^#(?:c|s|view)-([\w.]+?)(?:-(?:plan|scans|draft))?$/.exec(location.hash||'');
- return{page:fbPage(),before:FBLOG.trail.slice(0,-1).slice(-4).join(' > '),role:REAL+(VU?' (viewing as a doctor)':''),case:m?m[1]:'',lang:(typeof I18N!=='undefined'&&I18N.get())||'en',
+ return{page:fbPage(),before:FBLOG.trail.slice(0,-1).slice(-4).join(' > '),role:typeof REAL==='undefined'?'':REAL+(VU?' (viewing as a doctor)':''),case:m?m[1]:'',lang:(typeof I18N!=='undefined'&&I18N.get())||'en',
   screen:innerWidth+' x '+innerHeight,browser:String(navigator.userAgent||'').slice(0,160),errors:FBLOG.err.slice(-5)}}
 const FBL={page:'Page',before:'Pages before it',role:'Signed in as',case:'Case',lang:'Language',screen:'Window size',browser:'Browser',errors:'Recent error messages'};
 const fbRows=c=>Object.keys(FBL).map(k=>{const v=Array.isArray(c[k])?c[k].join(' | '):c[k];return v?`<li><b>${FBL[k]}:</b> <span dir="ltr">${E(v)}</span></li>`:''}).join('');
+
 window.sendFeedback=async(cat,t,ctx)=>{if(!DB||!UID||REAL==='guest')return false;let n='';try{n=(REAL==='staff'?(me()||{}).name:(DOC||{}).name)||''}catch(x){}
  try{const r=DB.doc(FBT+'/'+UID),o=(await r.get()).data()||{},msg={k:'fb',cat:String(cat).slice(0,20),n:String(n).slice(0,120),t:String(t).slice(0,4000),at:Date.now()};if(ctx)msg.ctx=ctx;
   await r.set({msgs:(o.msgs||[]).concat(msg).slice(-40)});return true}catch(x){return false}};
+
+/* On the public site (no portal code) window.sendFeedback comes from the build's own script: saved without sign-in, with an optional email for a reply. */
 function fbInit(){if(document.getElementById('fbb'))return;const w=document.createElement('div');w.id='fbw';
  w.innerHTML=`<button type="button" id="fbb" aria-label="Send feedback" aria-expanded="false" aria-controls="fbp" title="Send feedback"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9.5L5 21.6V18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8H7zm0 4v2h7v-2H7z"/></svg></button>
 <form id="fbp" hidden novalidate aria-label="Send feedback"><div class="fbh"><b>Send feedback</b><button type="button" id="fbx" aria-label="Close">&times;</button></div>
 <div id="fbf"><p class="hint" style="margin:0 0 10px">Tell Alignora about a problem or an idea for this website.</p>
 <div class="fbt" role="radiogroup" aria-label="Type"><label><input type="radio" name="fbc" value="Suggestion" checked><span>Suggestion</span></label><label><input type="radio" name="fbc" value="Bug"><span>Bug</span></label><label><input type="radio" name="fbc" value="Issue"><span>Other issue</span></label></div>
 <label for="fbm" style="display:block;font-weight:600;margin:10px 0 4px">Your message</label><textarea id="fbm" rows="4" maxlength="4000" required placeholder="What happened, or what would you like to see?"></textarea>
+${typeof REAL==='undefined'?'<label for="fbe" style="display:block;font-weight:600;margin:10px 0 4px">Email (optional)</label><input id="fbe" type="email" maxlength="200" autocomplete="email">':''}
 <label class="fbk"><input type="checkbox" id="fbok"><span>Include technical details to help find the problem</span></label>
 <details id="fbd"><summary>See what would be included</summary><ul id="fbl"></ul><p class="hint" style="margin:6px 0 0">No patient names, photos or scans are included.</p></details>
 <p id="fbs" role="alert" hidden></p><button class="btn" id="fbgo" style="width:100%;margin-top:10px">Send</button></div>
@@ -3773,10 +3783,11 @@ function fbInit(){if(document.getElementById('fbb'))return;const w=document.crea
  b.addEventListener('click',()=>show(p.hidden));$('fbx').addEventListener('click',()=>{show(false);b.focus()});
  p.addEventListener('keydown',e=>{if(e.key==='Escape'){show(false);b.focus()}});
  p.addEventListener('submit',async e=>{e.preventDefault();const t=$('fbm').value.trim(),say=(m,ok)=>{st.textContent=m;st.className=ok?'ok':'';st.hidden=false};if(!t){say('Please write your message first.');$('fbm').focus();return}
-  const go=$('fbgo');go.disabled=true;go.textContent='Sending...';st.hidden=true;const sent=await window.sendFeedback(p.querySelector('input[name=fbc]:checked').value,t,$('fbok').checked?fbCtx():null);go.disabled=false;go.textContent='Send';
+  const fe=$('fbe'),em=fe?fe.value.trim():'';if(fe&&em&&!fe.checkValidity()){say('Enter a valid email address.');fe.focus();return}
+  const go=$('fbgo');go.disabled=true;go.textContent='Sending...';st.hidden=true;const sent=!!(window.sendFeedback&&await window.sendFeedback(p.querySelector('input[name=fbc]:checked').value,t,$('fbok').checked?fbCtx():null,em));go.disabled=false;go.textContent='Send';
   // sent: the form gives way to a confirmation, which closes by itself after 6 seconds (the button keeps a tick until then)
-  if(sent){$('fbm').value='';$('fbok').checked=false;view(true);$('fbagain').focus();tm=setTimeout(()=>show(false),6000)}
-  else say(REAL==='guest'?'Feedback can be saved only when you are signed in to the portal. Please use the Contact section on the home page instead.':'Your message could not be saved. Please try again.')})}
+  if(sent){$('fbm').value='';if(fe)fe.value='';$('fbok').checked=false;view(true);$('fbagain').focus();tm=setTimeout(()=>show(false),6000)}
+  else say(typeof REAL!=='undefined'&&REAL==='guest'?'Feedback can be saved only when you are signed in to the portal. Please use the Contact section on the home page instead.':'Your message could not be saved. Please try again.')})}
 function fbLift(){const w=document.getElementById('fbw');if(!w||!window.IntersectionObserver)return;const hit=new Set(),seen=new WeakSet();let io=null;
  const upd=()=>w.classList.toggle('lift',hit.size>0);
  const make=()=>{if(io)io.disconnect();hit.clear();io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)hit.add(e.target);else hit.delete(e.target)}upd()},{rootMargin:'-'+Math.max(0,innerHeight-84)+'px 0px 0px 0px'});scan(true)};
@@ -3784,7 +3795,6 @@ function fbLift(){const w=document.getElementById('fbw');if(!w||!window.Intersec
  let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>scan(false),200)};
  make();const m=document.querySelector('main')||document.body;new MutationObserver(later).observe(m,{childList:true,subtree:true});addEventListener('hashchange',later);let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{make()},150)})}
 fbInit();fbLift();
-
 {let l='en';try{l=localStorage.getItem('al-lang')||'en'}catch(e){}for(const id of['langb','langn']){const b=document.getElementById(id);if(b&&b.addEventListener)b.addEventListener('click',()=>I18N.set(I18N.get()==='ar'?'en':'ar'))}if(l==='ar')I18N.set('ar')}
 
 boot();
