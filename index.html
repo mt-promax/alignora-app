@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-7BPrDM10mwMXGnEAbZOS6FLZnFwx/Mhl9oy5l43s4hc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-hdmI0w2BC/uRCy/q20ZK9HYGDEhRE7lrlFJWdzymoiU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -2418,7 +2418,7 @@ function casePage(c){const S=ROLE==='staff'&&!c._demo,pl=c.plan,f=c.form||{},d=c
   ...['Treatment approach','Arches to treat','IPR','Engagers / attachments','Overjet','Overbite','Arch form','Canine relation','Molar relation'].map(k=>[k,f[k]]),['Package',pkgText(pkgOf(pl))||f.pkg],...ch.map(k=>[lab(k),[].concat(f[k]||[]).join(', ')])]);
  // The 3D viewer opens on its own page (it loads every stage, which is heavy), so the case page stays light.
  const hasP=pl&&((pl.up||[]).length||(pl.lo||[]).length),hasS=(fi.up||[]).some(o=>o.id)||(fi.lo||[]).some(o=>o.id),
-  vbtn=(hasP?`<a class="btn sm" href="#view-${E(c._id)}-plan">Open the 3D viewer (setup v${E(pl.v)})</a>`:'')+(hasS?`<a class="btn ghost sm" href="#view-${E(c._id)}-scans">View the patient scans in 3D</a>`:''),
+  vbtn=(hasP?`<a class="btn sm" href="#view-${E(c._id)}-plan">Open the 3D viewer</a>`:'')+(hasS?`<a class="btn ghost sm" href="#view-${E(c._id)}-scans">View the patient scans in 3D</a>`:''),
   dn=c.decision,RR=['Tooth movement','Attachment','IPR','Occlusion','Midline','Overjet','Overbite','Other'];
  const dec=c.hold?`<section class="dec"><h4>This case is on hold</h4><p style="margin:0">Alignora is checking this case${S&&(gi(c).hold||c.hold).why?': '+E((gi(c).hold||c.hold).why):''}. Nothing is manufactured until the hold is lifted, and a message appears here when it is.</p></section>`
   :canDecide?`<section class="dec"><h4>Your decision on setup version ${E(pl.v)}</h4>${c.status==='Revision requested'?'<p style="margin:0 0 10px">You asked for changes to this version and Alignora is updating it. You can still approve it as it is.</p>':'<p style="margin:0 0 10px">Review the 3D setup and the treatment report below. Then approve the setup for manufacturing, or ask for changes.</p>'}
@@ -2436,7 +2436,7 @@ function casePage(c){const S=ROLE==='staff'&&!c._demo,pl=c.plan,f=c.form||{},d=c
  <section><h4>Special requests</h4>${sp.length?drows(sp):'<p class="hint">None</p>'}</section>
  <section><h4>Case version &amp; progress</h4><p>${pl?`Current setup: version ${E(pl.v)}, released ${when(pl.at)}`:'No setup released yet'}</p>${progress(c)}<h4 style="margin-top:18px">Version history</h4>${history(c)}</section>
  <section><h4>Case type and linked cases</h4><p style="margin:0 0 6px">Type: <b>${E(typeLabel(c))}</b></p>${pc&&!par?`<p style="margin:0 0 6px">Parent case: ${E(pc)}</p>`:''}${lk.length?`<ul>${lk.join('')}</ul>`:'<p class="hint">No linked cases.</p>'}</section>
- <section><h4>Treatment plan</h4><div class="chks" id="v3" style="margin-bottom:12px">${vbtn||'<span class="hint">Nothing to view in 3D yet.</span>'}</div>${vbtn?'<p class="hint">The 3D viewer opens on its own page and prepares all steps there.</p>':''}${pl?`<p class="hint">${pl.pdf?`<a data-dlp>Download plan report (PDF)</a> · `:''}Published ${when(pl.at)}.</p>`:'<p class="hint">The treatment plan will appear here when Alignora publishes it.</p>'}
+ <section><h4>Treatment plan</h4>${hasP?`<p class="hint" style="margin:0 0 10px">Setup version ${E(pl.v)}</p>`:''}<div class="chks" id="v3" style="margin-bottom:12px">${vbtn||'<span class="hint">Nothing to view in 3D yet.</span>'}</div>${vbtn?'<p class="hint">The 3D viewer opens on its own page and prepares all steps there.</p>':''}${pl?`<p class="hint">${pl.pdf?`<a data-dlp>Download plan report (PDF)</a> · `:''}Published ${when(pl.at)}.</p>`:'<p class="hint">The treatment plan will appear here when Alignora publishes it.</p>'}
  ${pl?repHTML(c):''}</section>
  ${S?`<div class="note">Staff tools (assign, documents, treatment plan, release) are in the <a href="#staff">Staff area</a>.</div>`:''}
  <section><h4>Messages</h4>${(c.msgs||[]).map(m=>`<div class="bub${m.w===(S?'staff':'doctor')?' me':''}"><small><bdi>${m.w==='staff'?'Alignora':'Doctor'}</bdi> · <bdi>${when(m.at)}</bdi></small>${E(m.t)}</div>`).join('')||`<p class="hint nomsg">${S?'No messages yet.':'No messages yet. Write to Alignora below.'}</p>`}<div class="g" style="grid-template-columns:1fr auto;margin-top:10px"><input id="mi" autocomplete="off" enterkeyhint="send" maxlength="4000" placeholder="Write a message" aria-label="Message"><button class="btn sm" id="msb" data-a="msg" disabled aria-disabled="true">Send</button></div></section>
@@ -3261,6 +3261,7 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Doctors see only their own cases. Alignora staff see every case. Open a case to see its details, progress and 3D setup.":"يرى كل طبيب حالاته فقط، ويرى فريق ألاينورا كل الحالات. افتح أي حالة لترى تفاصيلها وسير العمل والتصميم ثلاثي الأبعاد.",
  "Portal demo":"عرض تجريبي للبوابة",
  "Sample case":"حالة تجريبية",
+ "Open the 3D viewer":"فتح العارض ثلاثي الأبعاد",
  "Chief concern":"الشكوى الرئيسية",
  "Crowded lower front teeth":"تزاحم الأسنان الأمامية السفلية",
  "Arches":"الفكّان المطلوب علاجهما",
@@ -3706,7 +3707,7 @@ const ARX=[[/^Example: (.+)$/,m=>'مثال: '+ART(m[1])],
  [/^· ([^·]+) · ([^·]+)$/,m=>'· '+ART(m[1])+' · '+ART(m[2])],
  [/^(.+?) · Submitted (.+?)( · Setup v(\S+))?$/,m=>ART(m[1])+' · أُرسلت '+ISO(m[2])+(m[4]?' · التصميم '+ISO('v'+m[4]):'')],
  [/^Your decision on setup version (\S+)$/,m=>'قرارك بشأن النسخة '+m[1]+' من التصميم'],
- [/^Open the 3D viewer \(setup v(\S+)\)$/,m=>'فتح العارض ثلاثي الأبعاد (التصميم '+ISO('v'+m[1])+')'],
+ [/^Setup version (\S+)$/,m=>'النسخة '+m[1]+' من التصميم'],
  [/^I reviewed the 3D setup \(version (\S+)\)$/,m=>'راجعت التصميم ثلاثي الأبعاد (النسخة '+m[1]+')'],
  [/^You approved setup version (\S+)$/,m=>'اعتمدت النسخة '+m[1]+' من التصميم'],
  [/^((?:Lite|Core|Complete|Quoted per case)[^.]*\))$/,m=>ARPK(m[1])],
