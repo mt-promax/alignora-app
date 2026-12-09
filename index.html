@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-LRygs7IlPOcpV+NhLTUtebiQQ3cBIHD5VkLaaW6o6HY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-zgCIvf+mkdVnw8tqEHY/USxRrbMWsM2gRgnk878dxC4=' 'sha256-H3wfKFFAPlvzJR2q0r05MpAh3E42XYZ+ii4xtgKWzLw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -84,6 +84,8 @@
         async update(o) { if (!w) throw new Error('Unknown record ' + path);
           // a staff member's own photo: the staff list is the admins' to change, so this one field goes through its own database function
           if (w.staff && w.key.uid === uid() && Object.keys(o).length === 1 && 'photo' in o) { const { error } = await sb.rpc('set_my_staff_photo', { p: o.photo || null }); fail(error, 'Could not save the photo'); STAFFFOR = null; return; }
+          // a staff member's own name and contact details, likewise
+          if (w.staff && w.key.uid === uid() && Object.keys(o).length && Object.keys(o).every(k => ['name', 'email', 'phone', 'loc'].includes(k))) { const { error } = await sb.rpc('set_my_staff_details', { p: o }); fail(error, 'Could not save your details'); STAFFFOR = null; return; }
           if (w.merge) { const { error } = await sb.rpc(w.merge[0], Object.assign({ p_patch: o }, w.merge[1])); fail(error, 'Could not save ' + path); return; } const cur = await this.get(); await this.set(Object.assign({}, cur.data() || {}, o)); },
         async delete() { if (!w || w.log) return; let q = sb.from(w.t).delete(); for (const c in w.key) q = q.eq(c, w.key[c]); const { error } = await q; fail(error, 'Could not delete ' + path); }
       }; },
@@ -2568,11 +2570,14 @@ function accDraw(){const b=document.getElementById('accbody');if(!b)return;
  if(ROLE==='guest'){b.innerHTML='<div class="card gcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><div><h3>Not signed in</h3><p>Open this page while signed in to the account Alignora invited. New clinic? <a href="#register">Request doctor access</a>.</p><div class="gact"><button type="button" class="btn sm" data-si>Sign in</button></div></div></div>';return}
  if(BUSY&&b.innerHTML)return;const D=DOC||{},S=ROLE==='staff',th=themeGet(),ph=S?(me()||{}).photo:D.photo,B=D.branches||[],pd=D.pend;
  b.innerHTML=`<div class="set">
- <fieldset class="fs"><legend>Profile</legend><div class="acp"><img src="${E(myPhoto())}" alt=""><div><b>${E((ME&&ME.name)||D.name||'')}</b><br><span class="hint">${E((ME&&ME.email)||'')}</span><br><span class="pill">${E(roleName())}</span></div></div>
+ <fieldset class="fs"><legend>Profile</legend><div class="acp"><img src="${E(myPhoto())}" alt=""><div><b>${E((S&&me()&&me().name)||(ME&&ME.name)||D.name||'')}</b><br><span class="hint">${E((ME&&ME.email)||'')}</span><br><span class="pill">${E(roleName())}</span></div></div>
   <label>Profile photo <span class="hint">JPG or PNG, up to 20 MB</span><input type="file" id="acph" accept="image/*"></label><div><button class="btn sm" data-ac="photo">Save photo</button>${ph?' <button class="btn ghost sm" data-ac="nophoto">Use my account photo</button>':''}</div></fieldset>
  <fieldset class="fs"><legend>Appearance</legend><div class="chks">${[['system','Match my device'],['light','Light'],['dark','Dark']].map(([t,l])=>`<label class="chk"><input type="radio" name="acth" value="${t}"${th===t?' checked':''}>${l}</label>`).join('')}</div></fieldset>
+ ${S&&me()?`<fieldset class="fs"><legend>Contact details</legend><p class="hint" style="margin:0">Seen by Alignora staff only. An admin changes your role under Team.</p>
+  <div class="g"><label>Name<input id="san" autocomplete="name" autocapitalize="words" maxlength="120" value="${E(me().name||'')}"></label><label>Email<input id="sae" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${E(me().email||'')}"></label><label>Phone<input id="sap" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${E(me().phone||'')}"></label><label>Location<input id="sal" autocomplete="off" maxlength="200" dir="auto" value="${E(me().loc||'')}"></label></div>
+  <div><button class="btn sm" data-ac="scontact">Save contact details</button></div></fieldset>`:''}
  ${S?'':`<fieldset class="fs"><legend>Contact details</legend><p class="hint" style="margin:0">Shown on your cases. A new email or phone number is confirmed by Alignora (we contact you on the current one) before it replaces the current one.</p>
-  <div class="g"><label>Name<input id="acn" autocomplete="name" autocapitalize="words" maxlength="120" value="${E(D.name||'')}"></label><label>Email<input id="ace" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${E(D.email||'')}"></label><label>Phone<input id="acp" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${E(D.phone||'')}"></label></div>
+  <div class="g"><label>Name<input id="acn" autocomplete="name" autocapitalize="words" maxlength="120" value="${E(D.name||'')}"></label><label>Email<input id="ace" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${E(D.email||'')}"></label><label>Phone<input id="acp" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${E(D.phone||'')}"></label><label>Clinic name<input id="accl" autocomplete="organization" maxlength="120" dir="auto" value="${E(D.clinic||'')}"></label><label>Clinic address<input id="aca" autocomplete="street-address" maxlength="300" dir="auto" value="${E(D.addr||'')}"></label><label>City<input id="accy" autocomplete="address-level2" maxlength="80" dir="auto" value="${E(D.city||'')}"></label></div>
   ${pd?`<div class="note" role="status"><b>Waiting for Alignora to confirm:</b> ${E([pd.email&&'email '+pd.email,pd.phone&&'phone '+pd.phone].filter(Boolean).join(', '))} (requested ${when(pd.at)}).</div>`:''}<div><button class="btn sm" data-ac="contact">Save contact details</button></div></fieldset>
  <fieldset class="fs"><legend>Branches</legend><p class="hint" style="margin:0">Clinics you work from. You pick the branch when you submit a case.</p><div class="brs">${B.map((x,i)=>`<div class="g"><label>Branch name<input id="brn${i}" autocomplete="off" maxlength="120" value="${E(x.n||'')}"></label><label>Address<input id="bra${i}" autocomplete="off" maxlength="300" value="${E(x.a||'')}"></label><label>Phone<input id="brp${i}" type="tel" inputmode="tel" autocomplete="off" maxlength="30" value="${E(x.p||'')}"></label><button class="btn ghost sm" data-ac="brdel" data-i="${i}">Remove</button></div>`).join('')||'<p class="hint">No branches yet.</p>'}</div>
   <div class="chks"><button class="btn ghost sm" data-ac="bradd">Add a branch</button><button class="btn sm" data-ac="branches">Save branches</button></div></fieldset>
@@ -2587,13 +2592,15 @@ const brRead=()=>[...document.querySelectorAll('[id^=brn]')].map(x=>{const i=x.i
 {const ab=document.getElementById('accbody');
  ab.addEventListener('change',e=>{if(e.target.name==='acth')themeSet(e.target.value)});
  ab.addEventListener('click',e=>{if(e.target.closest('[data-si]')){const b=document.getElementById('sbtn');if(b)b.click()}});
- ab.addEventListener('click',async e=>{const t=e.target.closest('[data-ac]');if(!t||!DB||!UID)return;const a=t.dataset.ac;LASTAC=a;const $=id=>document.getElementById(id);const tb0=TBAD,sv=['photo','contact','branches','prefs'].includes(a);let okd=0;if(sv)bzOn(t);
+ ab.addEventListener('click',async e=>{const t=e.target.closest('[data-ac]');if(!t||!DB||!UID)return;const a=t.dataset.ac;LASTAC=a;const $=id=>document.getElementById(id);const tb0=TBAD,sv=['photo','contact','scontact','branches','prefs'].includes(a);let okd=0;if(sv)bzOn(t);
   try{if(a==='photo'){const f=($('acph').files||[])[0];if(!f){toast('Choose a photo first.');return}const m=await checkFile(f,'image');if(m){toast(m);return}t.disabled=true;BUSY=1;const o=await put(f);BUSY=0;
     if(ROLE==='staff'){await DB.doc('staff/'+UID).update({photo:o.id})}else await saveDoc({photo:o.id});toast('Photo saved.',1)}
    else if(a==='nophoto'){if(ROLE==='staff')await DB.doc('staff/'+UID).update({photo:null});else await saveDoc({photo:null});toast('Using your account photo.',1)}
    else if(a==='contact'){const D=DOC||{},em=$('ace').value.trim(),ph=$('acp').value.trim(),nm=$('acn').value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Check the email address.');return}
     const pend=Object.assign({},D.pend||{});if(em!==(D.email||''))pend.email=em;if(ph!==(D.phone||''))pend.phone=ph;const ch=pend.email!=null||pend.phone!=null;
-    await saveDoc(Object.assign({name:nm},ch?{pend:Object.assign(pend,{at:Date.now()}),chg:(D.chg||[]).concat({at:Date.now(),email:pend.email,phone:pend.phone,s:'requested'})}:{}),ch?'Saved. Alignora will confirm the new contact details.':'Saved.')}
+    await saveDoc(Object.assign({name:nm,clinic:$('accl').value.trim(),addr:$('aca').value.trim(),city:$('accy').value.trim()},ch?{pend:Object.assign(pend,{at:Date.now()}),chg:(D.chg||[]).concat({at:Date.now(),email:pend.email,phone:pend.phone,s:'requested'})}:{}),ch?'Saved. Alignora will confirm the new contact details.':'Saved.')}
+   else if(a==='scontact'){const nm=$('san').value.trim(),em=$('sae').value.trim();if(!nm){toast('Enter your name.');$('san').focus();return}if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Check the email address.');$('sae').focus();return}
+    await DB.doc('staff/'+UID).update({name:nm,email:em,phone:$('sap').value.trim(),loc:$('sal').value.trim()});accDraw();accSaved();toast('Saved.',1)}
    else if(a==='bradd'){const B=brRead();B.push({n:'',a:'',p:''});DOC=Object.assign({},DOC||{},{branches:B});accDraw()}
    else if(a==='brdel'){const B=brRead();B.splice(+t.dataset.i,1);await saveDoc({branches:B},'Branch removed.')}
    else if(a==='branches'){const B=brRead().filter(x=>x.n);await saveDoc({branches:B},'Branches saved.')}
@@ -3264,6 +3271,9 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Doctors see only their own cases. Alignora staff see every case. Open a case to see its details, progress and 3D setup.":"يرى كل طبيب حالاته فقط، ويرى فريق ألاينورا كل الحالات. افتح أي حالة لترى تفاصيلها وسير العمل والتصميم ثلاثي الأبعاد.",
  "Portal demo":"عرض تجريبي للبوابة",
  "Sample case":"حالة تجريبية",
+ "Location":"مكان العمل",
+ "Seen by Alignora staff only. An admin changes your role under Team.":"يراها فريق ألاينورا فقط. يغيّر المسؤول دورك من قسم الفريق.",
+ "Enter your name.":"اكتب اسمك.",
  "Open the 3D viewer":"فتح العارض ثلاثي الأبعاد",
  "Chief concern":"الشكوى الرئيسية",
  "Crowded lower front teeth":"تزاحم الأسنان الأمامية السفلية",
