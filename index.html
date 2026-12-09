@@ -481,7 +481,7 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,42px);max-width:16em}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:64px}.trio>div+div{border-inline-start:1px solid var(--line);padding-inline-start:32px}
 .trio b{display:block;font:700 20px 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif;margin-bottom:6px}.trio span{color:var(--muted);font-size:16px}
 @media(max-width:700px){.trio{grid-template-columns:1fr;gap:24px}.trio>div+div{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--line);padding-top:24px}}
-#doctors .pt{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}#doctors .feat{gap:24px;margin:0}
+#doctors .pt{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}#doctors .feat{gap:24px;margin:0}
 @media(max-width:700px){#doctors .pt{grid-template-columns:1fr;gap:40px}}
 .pcard{width:100%;max-width:400px;justify-self:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 .pch{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 20px 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif}
@@ -619,6 +619,10 @@ main>section{padding-block:clamp(56px,8vw,96px)}main #treat,main #results,main #
 .deep .ic{color:var(--on-deep)}
 #doctors .feat li:before{display:none}
 #tx .ex img{transition:transform .16s ease,box-shadow .16s ease}
+#tx .sk,#tx .skt{background:linear-gradient(100deg,var(--line) 30%,color-mix(in srgb,var(--line) 45%,var(--surface)) 50%,var(--line) 70%);background-size:300% 100%;animation:skm 1.4s linear infinite}
+#tx .exph.sk{border-style:solid}#tx .skt{display:block;width:45%;height:14px;margin:5px 0;border-radius:6px}
+@keyframes skm{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){#tx .sk,#tx .skt{animation:none}}
 #tx .ex figcaption{font-size:16px;font-weight:600;color:var(--ink);margin-top:10px}
 @media(hover:hover){#tx .ex:hover img{transform:translateY(-2px);box-shadow:0 8px 20px color-mix(in srgb,var(--ink) 16%,transparent)}}
 @media(prefers-reduced-motion:reduce){#tx .ex img{transition:none}#tx .ex:hover img{transform:none}}
@@ -1137,6 +1141,7 @@ nav.nbar a[aria-current]::after{display:none}
   <div class="apph"><h2>Portal demo</h2><span class="pill">Sample case</span></div>
   <p class="sub">A made-up case that shows what a doctor sees in the portal. It is not one of your cases, and nothing you do here is saved.</p>
   <div id="demobody" style="margin-top:24px"></div>
+  <div class="cta-band" data-guestonly style="margin-top:32px"><p>Ready to send your first case?</p><a class="btn" href="#register">Request doctor access</a></div>
 </div></section>
 
 <section data-page="viewer" id="viewer" class="enonly" dir="ltr" lang="en" data-noi18n hidden><div class="wrap"><div id="vpage"></div></div></section>
