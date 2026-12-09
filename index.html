@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-zgCIvf+mkdVnw8tqEHY/USxRrbMWsM2gRgnk878dxC4=' 'sha256-H3wfKFFAPlvzJR2q0r05MpAh3E42XYZ+ii4xtgKWzLw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-YAFOJqp8JCO/3lZHZhQgC4U+/ZWvPEgj7BVs8skwrVc=' 'sha256-yIzHpWzjWvLN7fVUiQl6wTwoGP2MHypS1u6dKPC0nsk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -143,6 +143,10 @@
     // Messages from the site's Contact form and Feedback button (sent without sign-in), for staff: the latest ones, and marking one as handled.
     async contacts() { const { data, error } = await sb.from('contact_messages').select('id,at,data,status').order('at', { ascending: false }).limit(60); if (error) return []; return (data || []).map(r => Object.assign({}, r.data || {}, { id: r.id, at: Date.parse(r.at) || 0, done: r.status === 'done' ? 1 : 0 })); },
     async contactDone(id) { const { error } = await sb.from('contact_messages').update({ status: 'done', by_uid: uid(), done_at: new Date().toISOString() }).eq('id', id); fail(error, 'Could not mark the message as handled'); },
+    // Tells the doctor by email that the setup of a case was released (the server function "notify", supabase/functions/notify). True when the email went out.
+    async notify(u, id) { const { data, error } = await sb.functions.invoke('notify', { body: { uid: u, id } }); return !error && !!data && data.sent === true; },
+    // Account settings: opens the box where the signed-in person chooses a new password.
+    setPassword() { if (askPw) askPw(); },
     // An admin invites a person: the server function "invite" (supabase/functions/invite) makes the account and sends the email.
     async invite(email) { const { data, error } = await sb.functions.invoke('invite', { body: { email } }); if (error) { let m = ''; try { m = (await error.context.json()).error; } catch (e) { m = ''; } throw new Error(m || 'The invitation could not be sent.'); } return data; },
     // The second step for sign-in: a code from an authenticator app, on top of the emailed code. The database enforces it
@@ -165,20 +169,23 @@
 
   // ---------- signing in and out
   // A button in the header: "Sign in" opens a small box that asks for the email, sends the code and takes it; "Sign out" ends the session.
-  const T = { in: 'Sign in', out: 'Sign out', title: 'Sign in to Alignora', help: 'Use the email address Alignora invited. We send it a sign-in code; there is no password.', email: 'Email address', send: 'Email me the code', sending: 'Sending…', badmail: 'Enter a valid email address.', noacc: 'No account yet?', req: 'Request access',
+  const T = { in: 'Sign in', out: 'Sign out', title: 'Sign in to Alignora', help: 'Sign in with your email address and password.', email: 'Email address', pass: 'Password', first: 'First time here, or forgot your password?', send: 'Email me a sign-in code', nopw: 'Enter your password.', badpw: 'The email address or password is not right. If this is your first time, or you forgot the password, ask for a sign-in code below.',
+    titlep: 'Choose a password', helpp: 'From now on you sign in with your email address and this password. Use at least 10 characters.', new1: 'New password', new2: 'Repeat the password', savep: 'Save password', saving: 'Saving…', short: 'Use at least 10 characters.', nomatch: 'The two passwords are not the same.', pwfail: 'The password could not be saved. Try a different one, or sign out and sign in again with a code from the email first.', skip: 'Not now', saved: 'Password saved', sending: 'Sending…', badmail: 'Enter a valid email address.', noacc: 'No account yet?', req: 'Request access',
     titlec: 'Enter the code', sentto: 'We sent an 8-digit code to', change: 'Change', code: 'Code from the email', go: 'Sign in', checking: 'Checking…', notyet: 'Didn’t get it?', again: 'Send a new code', tips: 'It can take a minute. Check the junk folder too. The code works for 10 minutes.', paste: 'Paste the code', nopaste: 'The code could not be read. Copy it from the email, then paste it into the boxes.', newsent: 'A new code is on its way. Only the newest code works.',
     title2: 'One more step', help2: 'This account has a second step. Open the authenticator app on your phone and type the 6-digit code it shows for Alignora.', code2: 'Code from the authenticator app', go2: 'Confirm', wrong2: 'That code is not right. Check the app and try again.', wrong: 'That code is not right or has expired. Check it, or ask for a new code.', none: 'This address has no Alignora account. Ask Alignora for access first (Request access).', bad: 'The code could not be sent. Wait a minute and try again.', close: 'Close',
     s1: 'Step 1 of 2', s2: 'Step 2 of 2', s3: 'Last step', done: 'Signed in' };
-  let onIn = null;
+  let onIn = null, askPw = null;
+  const PWMIN = 10;   // shortest password the page accepts (Supabase has its own minimum: Authentication > Sign In / Providers > Email)
   const NC = 8, N2 = 6;   // digits in the emailed code (Supabase: Authentication > Sign In / Providers > Email > Email OTP length) and in an authenticator code
   function ui() { if (document.getElementById('sbtn')) return; const ac = document.getElementById('acct'); if (!ac) return;
-    // The sign-in box. Three screens: the email address, the emailed code, and (for accounts that turned it on) the code from
-    // the authenticator app. A code is typed into ONE field (so the phone's code suggestion, paste and screen readers all
+    // The sign-in box. Screens: the email address and password; the emailed code (the first sign-in, or a forgotten password);
+    // for accounts that turned it on, the code from the authenticator app; and choosing a password after a sign-in by code.
+    // A code is typed into ONE field (so the phone's code suggestion, paste and screen readers all
     // work), drawn as a row of boxes with one digit in each.
     const css = document.createElement('style'); css.textContent = '#sbtn{white-space:nowrap}.hb #sbtn{display:inline-block!important}'
       + '#sdlg{border:1px solid var(--line);border-radius:18px;padding:22px 24px 24px;width:min(400px,calc(100vw - 32px));max-width:none;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1b2530);box-shadow:0 24px 60px rgba(0,0,0,.45)}#sdlg::backdrop{background:rgba(3,12,20,.62);backdrop-filter:blur(3px)}#sdlg[open]{animation:sdin .2s ease-out}@keyframes sdin{from{opacity:0;transform:translateY(10px)}}'
       + '#sdlg .shd{display:flex;align-items:center;justify-content:space-between;min-height:40px;margin-bottom:6px}#sdlg .sstep{font-weight:600;font-size:13px;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-text,#1E6E92)}#sdlg .sx{all:unset;box-sizing:border-box;width:40px;height:40px;margin-inline-end:-8px;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1;cursor:pointer;color:var(--muted,#667)}#sdlg .sx:hover{background:var(--line,rgba(128,140,155,.18))}#sdlg .sx:focus-visible,#sdlg .slnk:focus-visible{outline:2px solid var(--teal-text,#1E6E92);outline-offset:2px}'
-      + '#sdlg h3{margin:0 0 6px;font-size:24px}#sdlg .hint{margin:0 0 4px}#sdlg label{display:block;font-weight:600;margin-top:16px}#sdlg #seml{width:100%;box-sizing:border-box;margin:6px 0 0;text-align:left}#sdlg #seml[aria-invalid=true]{border-color:#E5484D}'
+      + '#sdlg h3{margin:0 0 6px;font-size:24px}#sdlg .hint{margin:0 0 4px}#sdlg label{display:block;font-weight:600;margin-top:16px}#sdlg #seml,#sdlg .spi{width:100%;box-sizing:border-box;margin:6px 0 0;text-align:left}#sdlg #seml[aria-invalid=true]{border-color:#E5484D}'
       + '#sdlg .sbig{display:flex;justify-content:center;width:100%;box-sizing:border-box;margin-top:16px;padding-block:13px;font-size:16px}#sdlg .sbig:disabled{opacity:.65;cursor:progress}#sdlg .sfoot{margin:14px 0 0;font-size:14px;text-align:center;color:var(--muted,#667)}#sdlg .ssm{font-size:13px;text-align:center;margin-top:10px}'
       + '#sdlg .slnk{all:unset;cursor:pointer;font-weight:600;color:var(--teal-text,#1E6E92);text-decoration:underline;text-underline-offset:3px}#sdlg .slnk:disabled{opacity:.5;cursor:default;text-decoration:none}#sdlg a.slnk{display:inline}'
       + '#sdlg .otpw{container-type:inline-size;margin:8px 0 0}#sdlg .otp{--c:clamp(22px,calc((100vw - 120px)/var(--n)),44px);direction:ltr;width:calc(var(--c)*var(--n));height:54px;overflow:hidden;margin:0 auto;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(128,140,155,.2) 3px calc(var(--c) - 3px),transparent calc(var(--c) - 3px) var(--c));background-size:var(--c) 100%;transition:box-shadow .15s}#sdlg .otp:focus-within{box-shadow:0 0 0 2px var(--surface,#fff),0 0 0 4px var(--teal,#2b8fb3)}#sdlg .otp.bad{box-shadow:0 0 0 2px var(--surface,#fff),0 0 0 4px #E5484D;animation:sdsh .3s}@keyframes sdsh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}'
@@ -190,22 +197,27 @@
     const d = document.createElement('dialog'); d.id = 'sdlg'; d.setAttribute('aria-labelledby', 'sdlgt');
     const box = (id, n, lab) => `<label for="${id}">${lab}</label><div class="otpw"><div class="otp" style="--n:${n}"><input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="smsg"></div></div>`;
     d.innerHTML = `<form method="dialog" id="sfrm" novalidate><div class="shd"><span class="sstep" id="sstep"></span><button type="button" class="sx" id="scls" aria-label="${T.close}" title="${T.close}">&times;</button></div><h3 id="sdlgt">${T.title}</h3>`
-      + `<div id="s1w"><p class="hint">${T.help}</p><label for="seml">${T.email}</label><input id="seml" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="200" dir="ltr" placeholder="name@clinic.com" required aria-describedby="smsg"><button class="btn sbig" id="ssend" value="send">${T.send}</button><p class="sfoot"><span>${T.noacc}</span> <a class="slnk" href="#register" id="sreq">${T.req}</a></p></div>`
+      + `<div id="s1w"><p class="hint">${T.help}</p><label for="seml">${T.email}</label><input id="seml" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="200" dir="ltr" placeholder="name@clinic.com" required aria-describedby="smsg"><label for="spas">${T.pass}</label><input id="spas" class="spi" type="password" autocomplete="current-password" maxlength="200" dir="ltr" enterkeyhint="go" aria-describedby="smsg"><button class="btn sbig" id="ssend" value="send">${T.go}</button><p class="sfoot"><span>${T.first}</span> <button type="button" class="slnk" id="scl">${T.send}</button></p><p class="sfoot"><span>${T.noacc}</span> <a class="slnk" href="#register" id="sreq">${T.req}</a></p></div>`
       + `<div id="scw" hidden><p class="hint"><span>${T.sentto}</span> <b id="sto" dir="ltr" data-noi18n></b> <button type="button" class="slnk" id="sother">${T.change}</button></p>${box('scode', NC, T.code)}<p class="ssm" id="spw" hidden><button type="button" class="slnk" id="spaste">${T.paste}</button></p><button class="btn sbig" type="button" id="sgo">${T.go}</button><p class="sfoot"><span>${T.notyet}</span> <button type="button" class="slnk" id="sagain">${T.again}</button> <span id="swait" dir="ltr" data-noi18n></span></p><p class="hint ssm">${T.tips}</p></div>`
       + `<div id="s2w" hidden><p class="hint">${T.help2}</p>${box('s2c', N2, T.code2)}<button class="btn sbig" type="button" id="s2go">${T.go2}</button><p class="sfoot"><button type="button" class="slnk" id="s2out">${T.out}</button></p></div>`
-      + `<p role="status" id="smsg" hidden></p><div id="sok" hidden><span class="schk" aria-hidden="true">&#10003;</span><b>${T.done}</b></div></form>`; document.body.appendChild(d);
+      + `<div id="snw" hidden><p class="hint">${T.helpp}</p><label for="sn1">${T.new1}</label><input id="sn1" class="spi" type="password" autocomplete="new-password" maxlength="200" dir="ltr" aria-describedby="smsg"><label for="sn2">${T.new2}</label><input id="sn2" class="spi" type="password" autocomplete="new-password" maxlength="200" dir="ltr" enterkeyhint="done" aria-describedby="smsg"><button class="btn sbig" type="button" id="snok">${T.savep}</button><p class="sfoot"><button type="button" class="slnk" id="snskip">${T.skip}</button></p></div>`
+      + `<p role="status" id="smsg" hidden></p><div id="sok" hidden><span class="schk" aria-hidden="true">&#10003;</span><b id="sokt">${T.done}</b></div></form>`; document.body.appendChild(d);
     const $ = id => document.getElementById(id), say = (m, err) => { const p = $('smsg'); p.textContent = m; p.className = err ? 'err' : ''; p.hidden = false; }, hush = () => { $('smsg').hidden = true; };
     const open = () => { if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); };
     const bad = (id, m) => { const f = $(id); f.parentElement.classList.remove('bad'); void f.offsetWidth; f.parentElement.classList.add('bad'); say(m, true); f.focus(); f.select(); };
     // a button that says what it is doing while it waits
     const busyBtn = (id, on, txt, back) => { const x = $(id); x.disabled = on; x.textContent = on ? txt : back; };
-    // step('e'): the email address; step('c'): the emailed code; step('t'): the code from the authenticator app
-    const step = k => { $('s1w').hidden = k !== 'e'; $('scw').hidden = k !== 'c'; $('s2w').hidden = k !== 't'; $('sok').hidden = true; $('scls').hidden = false; hush();
-      $('sdlgt').textContent = k === 't' ? T.title2 : k === 'c' ? T.titlec : T.title; $('sstep').textContent = k === 't' ? T.s3 : k === 'c' ? T.s2 : T.s1;
-      const f = $(k === 't' ? 's2c' : k === 'c' ? 'scode' : 'seml'); if (k !== 'e') { f.value = ''; f.parentElement.classList.remove('bad'); } open(); f.focus(); if (k === 'e') f.select(); };
+    // step('e'): the email address and password; step('c'): the emailed code; step('t'): the code from the authenticator app; step('p'): choosing a password
+    const step = k => { $('s1w').hidden = k !== 'e'; $('scw').hidden = k !== 'c'; $('s2w').hidden = k !== 't'; $('snw').hidden = k !== 'p'; $('sok').hidden = true; $('scls').hidden = false; hush();
+      $('sdlgt').textContent = k === 'p' ? T.titlep : k === 't' ? T.title2 : k === 'c' ? T.titlec : T.title; $('sstep').textContent = k === 'p' ? (uid() ? T.done : '') : k === 't' ? T.s3 : '';
+      $('spas').value = ''; $('sn1').value = ''; $('sn2').value = '';
+      const f = $(k === 'p' ? 'sn1' : k === 't' ? 's2c' : k === 'c' ? 'scode' : 'seml'); if (k === 'c' || k === 't') { f.value = ''; f.parentElement.classList.remove('bad'); } open(); f.focus(); if (k === 'e') f.select(); };
     // signed in: a short confirmation, then the box closes by itself
-    const done = () => { ['s1w', 'scw', 's2w'].forEach(x => { $(x).hidden = true; }); hush(); $('sdlgt').textContent = ''; $('sstep').textContent = ''; $('scls').hidden = true; $('sok').hidden = false; sentTo = ''; setTimeout(() => { if (d.open) d.close(); }, 900); };
+    const done = m => { ['s1w', 'scw', 's2w', 'snw'].forEach(x => { $(x).hidden = true; }); hush(); $('sdlgt').textContent = ''; $('sstep').textContent = ''; $('scls').hidden = true; $('sokt').textContent = m || T.done; $('sok').hidden = false; sentTo = ''; setTimeout(() => { if (d.open) d.close(); }, 900); };
     let sentTo = '', sentAt = 0;   // where the last code went, so that a box closed by accident reopens on the code screen
+    // viaCode: this sign-in was by emailed code, so the person is asked to choose a password before the box closes
+    let viaCode = false; const fin = () => { if (viaCode) { viaCode = false; step('p'); } else done(); };
+    askPw = () => { if (uid()) step('p'); };
     b.addEventListener('click', async () => { if (uid()) { b.disabled = true; await sb.auth.signOut(); b.disabled = false; return; }
       if (sentTo && Date.now() - sentAt < 6e5 && $('seml').value.trim() === sentTo) step('c'); else step('e'); });
     $('scls').addEventListener('click', () => d.close()); $('sreq').addEventListener('click', () => d.close());
@@ -214,17 +226,27 @@
     // a new code can be asked for again after half a minute (the mail service refuses faster than that); the wait is shown
     let cool = 0; const rest = () => { clearInterval(cool); let s = 30; const a = $('sagain'), w = $('swait'); a.disabled = true; w.textContent = '0:' + s; cool = setInterval(() => { s--; if (s <= 0) { clearInterval(cool); a.disabled = false; w.textContent = ''; } else w.textContent = '0:' + String(s).padStart(2, '0'); }, 1000); };
     const send = async again => { const f = $('seml'), em = f.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { f.setAttribute('aria-invalid', 'true'); say(T.badmail, true); f.focus(); return; } f.removeAttribute('aria-invalid'); hush();
-      busyBtn('ssend', true, T.sending, T.send); $('sagain').disabled = true;
-      const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); busyBtn('ssend', false, T.sending, T.send);
+      busyBtn('scl', true, T.sending, T.send); $('sagain').disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); busyBtn('scl', false, T.sending, T.send);
       if (error) { $('sagain').disabled = false; say(/not allowed|not found|signups/i.test(error.message || '') ? T.none : T.bad, true); return; }
       sentTo = em; sentAt = Date.now(); $('sto').textContent = em; if (!again) step('c'); else { $('scode').value = ''; $('scode').parentElement.classList.remove('bad'); $('scode').focus(); say(T.newsent); } rest(); };
     $('seml').addEventListener('input', () => { $('seml').removeAttribute('aria-invalid'); hush(); });
-    $('sfrm').addEventListener('submit', e => { e.preventDefault(); if (!$('s1w').hidden) send(false); });
+    $('sfrm').addEventListener('submit', e => { e.preventDefault(); if (!$('s1w').hidden) pwGo(); else if (!$('snw').hidden) pwSave(); });
+    $('scl').addEventListener('click', () => send(false)); $('spas').addEventListener('input', hush);
     $('sagain').addEventListener('click', () => send(true)); $('sother').addEventListener('click', () => step('e'));
     let busy = false;
-    const go = async () => { const em = $('seml').value.trim(), tk = $('scode').value.replace(/\D/g, ''); if (busy) return; if (tk.length !== NC) { bad('scode', T.wrong); return; } busy = true; busyBtn('sgo', true, T.checking, T.go); const { error } = await sb.auth.verifyOtp({ email: em, token: tk, type: 'email' }); busy = false; busyBtn('sgo', false, T.checking, T.go); if (error) { bad('scode', T.wrong); return; } seen(); if (await needs2()) step('t'); else done(); };
+    // the usual sign-in: email address and password
+    const pwGo = async () => { const f = $('seml'), em = f.value.trim(), p = $('spas'); if (busy) return; if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { f.setAttribute('aria-invalid', 'true'); say(T.badmail, true); f.focus(); return; } if (!p.value) { say(T.nopw, true); p.focus(); return; }
+      busy = true; viaCode = false; busyBtn('ssend', true, T.checking, T.go); const { error } = await sb.auth.signInWithPassword({ email: em, password: p.value }); busy = false; busyBtn('ssend', false, T.checking, T.go);
+      if (error) { say(T.badpw, true); p.focus(); p.select(); return; } p.value = ''; seen(); if (await needs2()) step('t'); else done(); };
+    // choosing a password, after a sign-in by code or from Account settings
+    const pwSave = async () => { const a = $('sn1'), b2 = $('sn2'); if (busy) return; if (a.value.length < PWMIN) { say(T.short, true); a.focus(); return; } if (a.value !== b2.value) { say(T.nomatch, true); b2.focus(); b2.select(); return; }
+      busy = true; busyBtn('snok', true, T.saving, T.savep); let err = null; try { err = (await sb.auth.updateUser({ password: a.value })).error; } catch (e) { err = e; } busy = false; busyBtn('snok', false, T.saving, T.savep);
+      if (err && !/same|different from the old/i.test(err.message || '')) { say(T.pwfail, true); a.focus(); return; } a.value = ''; b2.value = ''; done(T.saved); };
+    $('snok').addEventListener('click', pwSave); $('snskip').addEventListener('click', () => d.close());
+    const go = async () => { const em = $('seml').value.trim(), tk = $('scode').value.replace(/\D/g, ''); if (busy) return; if (tk.length !== NC) { bad('scode', T.wrong); return; } busy = true; viaCode = true; busyBtn('sgo', true, T.checking, T.go); const { error } = await sb.auth.verifyOtp({ email: em, token: tk, type: 'email' }); busy = false; busyBtn('sgo', false, T.checking, T.go); if (error) { viaCode = false; bad('scode', T.wrong); return; } seen(); if (await needs2()) step('t'); else fin(); };
     const go2 = async () => { const c = $('s2c').value.replace(/\D/g, ''); if (busy) return; if (c.length !== N2) { bad('s2c', T.wrong2); return; } busy = true; busyBtn('s2go', true, T.checking, T.go2); let no = true; try { const f = totpOf(await sb.auth.mfa.listFactors()); if (f) no = !!(await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: c })).error; } catch (e) { no = true; } busy = false; busyBtn('s2go', false, T.checking, T.go2);
-      if (no) { bad('s2c', T.wrong2); return; } done(); STAFFFOR = ''; if (typeof window.boot === 'function') window.boot(); };
+      if (no) { bad('s2c', T.wrong2); return; } fin(); STAFFFOR = ''; if (typeof window.boot === 'function') window.boot(); };
     // digits only, never more than the code holds, and the code is checked as soon as its last digit is in (typed or pasted)
     const pick = (s, n) => { s = String(s || ''); const m = s.match(new RegExp('(?:^|\\D)(\\d{' + n + '})(?!\\d)')) || s.replace(/[\s-]/g, '').match(new RegExp('(?:^|\\D)(\\d{' + n + '})(?!\\d)')); return m ? m[1] : s.replace(/\D/g, '').slice(0, n); };
     const put = (f, v) => { f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -235,7 +257,7 @@
     // "Paste the code": one tap after copying the code in the mail app (the browser asks the person before the page may read what was copied)
     if (navigator.clipboard && navigator.clipboard.readText) { $('spw').hidden = false; $('spaste').addEventListener('click', async () => { let s = ''; try { s = await navigator.clipboard.readText(); } catch (e) { s = ''; } const v = pick(s, NC); if (v.length === NC) put($('scode'), v); else { say(T.nopaste, true); $('scode').focus(); } }); }
     // signed in from somewhere else while the box is open (another tab of this browser): the box moves on by itself
-    onIn = async () => { if (!d.open || !$('sok').hidden || !$('s2w').hidden) return; if (await needs2()) step('t'); else done(); };
+    onIn = async () => { if (!d.open || viaCode || !$('sok').hidden || !$('s2w').hidden || !$('snw').hidden) return; if (await needs2()) step('t'); else done(); };
     $('s2out').addEventListener('click', async () => { d.close(); await sb.auth.signOut(); });
     // a browser that is still signed in with the emailed code only (the box was closed before the second step) is asked again
     needs2().then(n => { if (n) step('t'); });
@@ -475,7 +497,6 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,42px);max-width:16em}
 @media(max-width:560px){.hb .ghost{display:none}section{padding:80px 0}}
 .hero{position:relative;overflow:hidden;padding:88px 0 20px}
 .hero .wrap{position:relative;z-index:1;gap:80px}
-.wm{position:absolute;inset-inline-end:-90px;bottom:-120px;width:520px;opacity:.08;pointer-events:none}
 .hero p.lead{margin:24px 0 36px}
 .login h2{font-size:24px}.login form{margin-top:22px}.hint a{color:var(--teal-d);font-weight:600}
 .narrow{max-width:none}
@@ -486,7 +507,7 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,42px);max-width:16em}
 #doctors .pt{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}#doctors .feat{gap:24px;margin:0}
 @media(max-width:700px){#doctors .pt{grid-template-columns:1fr;gap:40px}}
 /* wide screens: the heading, intro and feature texts share the left column and the sample case card stands beside all three */
-@media(min-width:861px){html:not([data-hero="d"]) #doctors .wrap>div{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;column-gap:56px}html:not([data-hero="d"]) #doctors .pt{display:contents}html:not([data-hero="d"]) #doctors h2,html:not([data-hero="d"]) #doctors .sub,html:not([data-hero="d"]) #doctors .feat{grid-column:1}html:not([data-hero="d"]) #doctors .feat{margin-top:36px;align-self:start}html:not([data-hero="d"]) #doctors .pcard{grid-column:2;grid-row:1/span 3;align-self:start}html:not([data-hero="d"]) #doctors .pdemo{grid-column:1/-1}}
+@media(min-width:861px){#doctors .wrap>div{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;column-gap:56px}#doctors .pt{display:contents}#doctors h2,#doctors .sub,#doctors .feat{grid-column:1}#doctors .feat{margin-top:36px;align-self:start}#doctors .pcard{grid-column:2;grid-row:1/span 3;align-self:start}#doctors .pdemo{grid-column:1/-1}}
 .pcard{width:100%;max-width:400px;justify-self:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 .pch{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 20px 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif}
 .pcard .hint{margin:4px 0 0;color:var(--muted);font-size:14px}
@@ -545,7 +566,7 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,42px);max-width:16em}
 .vasbar{background:var(--amber);color:#2b1c00;font-size:14px;font-weight:600;padding:8px 0}.vasbar .wrap{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}.vasbar select{width:auto;padding:4px 8px;font-size:14px}.vasbar .btn{background:#fff;border-color:#fff;color:#2b1c00}
 .cp .dec{border:2px solid var(--teal);background:color-mix(in srgb,var(--teal) 9%,var(--surface))}.cp .dec h4{font-size:20px}
 .vload{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(10,26,42,.9);color:#fff;text-align:center;padding:20px}.vload b{font:700 20px 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif}.vload progress{width:min(340px,70vw);height:10px}.vload .btn{margin-top:6px}
-.bafig{margin:28px 0 0;max-width:620px}.bafig img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}.bafig figcaption{margin-top:8px;color:var(--muted);font-size:14px}@media(max-width:700px){.vasbar .vasn{display:none}}
+@media(max-width:700px){.vasbar .vasn{display:none}}
 #viewer{padding:36px 0 60px}.vph{display:flex;gap:10px 18px;align-items:baseline;flex-wrap:wrap;margin:10px 0 16px}.vph h2{font-size:24px;max-width:none}
 
 /* Arabic: the public pages read right to left; pages not translated yet stay left to right and say so */
@@ -574,46 +595,19 @@ html[dir=rtl] input:is([type=email],[type=tel],[type=url]){direction:ltr;text-al
 /* round 1 UX: hero visual, hero buttons, visitor menu, nav active state */
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .hero-cta .btn{margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
-.hero-art{display:flex;align-items:center;justify-content:center;min-width:0;pointer-events:none}
-/* the 3D picture (canvas, drawn by the hero script); the drawn arch (SVG) stays when the script cannot run */
-.hero-art #hcv{display:none;width:100%;max-width:540px;height:auto;aspect-ratio:27/22}.hero-art.live #hcv{display:block}.hero-art.live svg{display:none}.hero-art.live{pointer-events:auto}
-.hero-art svg{display:block;width:100%;max-width:460px;height:auto;animation:heroFloat 6s ease-in-out infinite}
-@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.hero-art svg{animation:none}}
-@media(max-width:899px){.hero-art{display:none}.hero .wrap{grid-template-columns:1fr}}
+@media(max-width:899px){.hero .wrap{grid-template-columns:1fr}}
 @media(max-width:560px){.hero-cta{flex-direction:column;align-items:stretch}.hero-cta .btn{width:100%}}
 body[data-role="guest"] #acct{display:none}
 nav a{font-weight:500;padding-block:6px;border-radius:2px}
 nav a[aria-current]{color:var(--ink);font-weight:500;box-shadow:inset 0 -2px 0 currentColor}
 @media(min-width:861px) and (max-width:1020px){nav{gap:14px;font-size:14px}}
-@media(max-width:860px){nav{scrollbar-width:none;padding-inline-end:32px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}nav::-webkit-scrollbar{display:none}html[dir=rtl] nav{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}nav a{display:inline-flex;align-items:center;flex:none;min-height:40px;padding-block:0}#aim,#how,#doctors,#treat,#results,#contact{scroll-margin-top:96px}}
+@media(max-width:860px){nav{scrollbar-width:none;padding-inline-end:32px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}nav::-webkit-scrollbar{display:none}html[dir=rtl] nav{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}nav a{display:inline-flex;align-items:center;flex:none;min-height:40px;padding-block:0}#aim,#how,#doctors,#treat,#contact{scroll-margin-top:96px}}
 /* round 2 UX */
 nav a{position:relative}
 nav a[aria-current]{box-shadow:none;border-radius:0}
 nav a[aria-current]::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;border-radius:0;background:currentColor}
 @media(max-width:860px){nav a[aria-current]::after{bottom:6px}}
-@media(min-width:900px){.hero img.wm{display:none}}
-main>section{padding-block:clamp(56px,8vw,96px)}main #treat,main #results,main #contact{padding-top:0}
-.bafig{position:relative;max-width:none}.bafig:not(.js){max-width:900px}
-.bagrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.bab{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:16px;border:1px solid var(--line);background-color:var(--surface);background-repeat:no-repeat}
-.bab.b{background-size:128.6% auto;background-position:50% 3%}
-.bab.a{background-size:139.5% auto;background-position:46% 100%}
-.bapill{position:absolute;inset-block-start:12px;inset-inline-start:12px;padding:3px 12px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;line-height:1.5;border:1px solid var(--line)}
-.bafig:not(.js) .bagrid{display:none}
-.bafig.js>img{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none;border:0}
-/* before and after as a spotlight: the before photo fills the frame; a circle of light at the pointer shows the after photo */
-.baring,.bahint{display:none}
-.bafig.spot .bagrid{display:block;position:relative;max-width:900px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid var(--line);touch-action:pan-y;cursor:none;--mx:50%;--my:55%;--r:120px}
-.bafig.spot .bab{position:absolute;inset:0;border:0;border-radius:0;aspect-ratio:auto}
-.bafig.spot .bab.b{background-size:145.16% auto;background-position:54.29% 12.08%;z-index:1;-webkit-mask-image:radial-gradient(circle at var(--mx) var(--my),#000 calc(var(--r) - 10px),transparent var(--r));mask-image:radial-gradient(circle at var(--mx) var(--my),#000 calc(var(--r) - 10px),transparent var(--r))}
-.bafig.spot .bab.a{background-size:162.57% auto;background-position:44.8% 93.37%}
-.bafig.spot .bab.b .bapill{display:none}
-.bafig.spot .baring{display:block;position:absolute;z-index:2;left:var(--mx);top:var(--my);width:calc(var(--r)*2 - 6px);height:calc(var(--r)*2 - 6px);transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.18),0 10px 30px rgba(0,0,0,.35);pointer-events:none}
-.bafig.spot .baring .bapill{inset:auto;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
-.bafig.spot .bahint{display:block;margin:10px 0 0;color:var(--muted);font-size:14px}
-@media(max-width:560px){.bagrid{grid-template-columns:1fr}}
-@media(min-width:861px){#results .wrap{display:grid;grid-template-columns:1fr 2fr;grid-template-rows:auto auto 1fr;column-gap:56px}#results h2,#results .sub{grid-column:1}main #results .bafig{grid-column:2;grid-row:1/span 3;margin-top:0}}
+main>section{padding-block:clamp(56px,8vw,96px)}main #treat,main #contact{padding-top:0}
 .cta-strip{margin-block:0}
 .cta-band{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;padding:32px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
 .cta-band p{margin:0;font:700 22px/1.3 'Bricolage Grotesque','IBM Plex Sans Arabic',sans-serif;color:var(--ink)}
@@ -912,7 +906,7 @@ a{color:#000!important;text-decoration:none!important}
 @media(max-width:860px){#packages .grid{gap:16px}}
 
 /* round 10: section anchors keep clear of the sticky header */
-#aim,#how,#doctors,#treat,#results,#contact{scroll-margin-top:96px}
+#aim,#how,#doctors,#treat,#contact{scroll-margin-top:96px}
 
 /* round 10: Records tabs, panel and lightbox; footer; account */
 #tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
@@ -968,8 +962,8 @@ footer .fsoc svg{width:16px;height:16px;display:block}
 /* round 11: one source for the offset under the sticky header: its real height (set by script) plus 16px */
 html{scroll-padding-top:calc(var(--hh,72px) + 16px)}
 main,#cf .fs{scroll-margin-top:0}
-#aim,#how,#doctors,#treat,#results,#contact{scroll-margin-top:-52px}
-@media(max-width:560px){#aim,#how,#doctors,#treat,#results,#contact{scroll-margin-top:-52px}}
+#aim,#how,#doctors,#treat,#contact{scroll-margin-top:-52px}
+@media(max-width:560px){#aim,#how,#doctors,#treat,#contact{scroll-margin-top:-52px}}
 .exli img{max-height:min(85vh,calc(100vh - 150px))}
 /* round 11: white on the dark theme's light teal fails contrast; use the dark ink there */
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .steps .done span,:root:not([data-theme="light"]) #cf .fs legend[data-sn]::before{color:#06223A}}
@@ -1049,8 +1043,8 @@ body[data-role="guest"].mcta #fbw #fbp{bottom:142px}
 @media print{#thb{display:none!important}}
 /* even gaps on the home page: heading to text 20px, text to content 44px (32px on phones) */
 main [data-page="home"] h2+.sub,main #aim h2+.big{margin-top:20px}
-main #aim .trio,main #how .flow,main #doctors .pt,main #treat .tx,main #results .bafig{margin-top:44px}
-@media(max-width:640px){main #aim .trio,main #how .flow,main #doctors .pt,main #treat .tx,main #results .bafig{margin-top:32px}
+main #aim .trio,main #how .flow,main #doctors .pt,main #treat .tx{margin-top:44px}
+@media(max-width:640px){main #aim .trio,main #how .flow,main #doctors .pt,main #treat .tx{margin-top:32px}
 main .hero{padding-top:56px;padding-bottom:40px}}
 /* the portal's own address (app.alignora-dds.online): a signed-out visitor sees only the sign-in page */
 #signin .wrap{max-width:600px;text-align:center}
@@ -1264,7 +1258,7 @@ nav.nbar a[aria-current]::after{display:none}
 
 <section data-page="signin" id="signin" hidden><div class="wrap">
   <h2>Sign in to the Alignora portal</h2>
-  <p class="sub">Use the email address Alignora invited. We send it a sign-in code; there is no password.</p>
+  <p class="sub">Use the email address Alignora invited. The first time, we email you a sign-in code and you choose a password.</p>
   <div class="hero-cta"><button type="button" class="btn" id="sgnb">Sign in</button><a class="btn ghost" href="https://alignora-dds.online/#register">Request access</a></div>
   <p class="hint"><a href="https://alignora-dds.online/">Back to the Alignora website</a></p>
 </div></section>
@@ -2584,7 +2578,7 @@ function accDraw(){const b=document.getElementById('accbody');if(!b)return;
  <fieldset class="fs"><legend>Treatment and protocol preferences</legend><p class="hint" style="margin:0">Your standing preferences. They appear under Special requests on every case you submit.</p>
   <textarea id="acpf" rows="4" placeholder="e.g. Maximum IPR 0.3 mm per contact; no attachments on lower incisors; change aligners every 10 days; Aligner No. 0 always">${E(D.prefs||'')}</textarea><div><button class="btn sm" data-ac="prefs">Save preferences</button></div></fieldset>`}
  ${USR&&USR.mfa?`<fieldset class="fs"><legend>Second step for sign-in</legend>${mfaHTML(S)}</fieldset>`:''}
- <fieldset class="fs"><legend>Sign-in and password</legend><p class="hint" style="margin:0">${window.ALIGNORA_BACKEND?'You sign in with a code that Alignora emails to you'+(ME&&ME.email?' at '+E(ME.email):'')+'. There is no password. To change the sign-in address, write to Alignora.':'You sign in with your claude.ai account'+(ME&&ME.email?' ('+E(ME.email)+')':'')+', so the sign-in email and password are changed there. When Alignora moves to its own server, sign-in will use Google and these settings will move here.'}</p></fieldset></div>`}
+ <fieldset class="fs"><legend>Sign-in and password</legend><p class="hint" style="margin:0">${window.ALIGNORA_BACKEND?'You sign in with your email address'+(ME&&ME.email?' ('+E(ME.email)+')':'')+' and a password. If you forget the password, ask for a sign-in code in the sign-in box. To change the sign-in address, write to Alignora.':'You sign in with your claude.ai account'+(ME&&ME.email?' ('+E(ME.email)+')':'')+', so the sign-in email and password are changed there. When Alignora moves to its own server, sign-in will use Google and these settings will move here.'}</p>${USR&&USR.setPassword?'<div><button type="button" class="btn ghost sm" data-ac="setpw">Set or change the password</button></div>':''}</fieldset></div>`}
 let LASTAC='';
 function accSaved(){const t=LASTAC&&document.querySelector('#accbody [data-ac="'+LASTAC+'"]');if(!t||!t.parentNode)return;const o=document.createElement('span');o.className='svd';o.setAttribute('role','status');t.parentNode.insertBefore(o,t);setTimeout(()=>{o.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'+(typeof tr==='function'?tr('Saved.'):'Saved.')},30);setTimeout(()=>{if(o.parentNode)o.remove()},3000)}
 async function saveDoc(p,msg){DOC=Object.assign({},DOC||{},p);await DB.doc('doctors/'+DU()).set(DOC);badge();fillWizard();accDraw();if(msg){accSaved();toast(msg,1)}}
@@ -2607,6 +2601,7 @@ const brRead=()=>[...document.querySelectorAll('[id^=brn]')].map(x=>{const i=x.i
    else if(a==='prefs')await saveDoc({prefs:$('acpf').value.trim()},'Preferences saved. They will appear on your next cases.')
    else if(a==='mfaon'){t.disabled=true;MFAE=await USR.mfa.start();accDraw();return}
    else if(a==='mfano'){MFAE=null;accDraw();return}
+   else if(a==='setpw'){USR.setPassword();return}
    else if(a==='mfaok'){const c=$('mfac').value.replace(/\D/g,'');if(c.length!==6){toast('Type the 6-digit code from the app.');$('mfac').focus();return}t.disabled=true;await USR.mfa.finish(MFAE.id,c);MFAE=null;MFA=null;accDraw();toast('The second step is on.',1);return}
    else if(a==='mfaoff'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent='Press again to turn it off';return}t.disabled=true;await USR.mfa.remove(MFA.id);MFA=null;accDraw();toast('The second step is off.',1);return}
   okd=1}
@@ -3011,7 +3006,8 @@ document.getElementById('staffbody').addEventListener('click',async e=>{const t=
  else if(a==='approve')await ipatch(c,{review:{s:'approved',by,at:Date.now()}},'Team leader approved the plan')
  else if(a==='back'){await ipatch(c,{review:{s:'returned',by,at:Date.now(),note:($('xbk')||{value:''}).value.trim()}},'Sent back to the planner')}
  else if(a==='release'){const pv={v:I.draft.v,at:Date.now(),by,up:I.draft.up,lo:I.draft.lo,att:I.draft.att||[],ipr:I.draft.ipr||[],days:I.draft.days}; // every released version stays on record, not only the latest
-  await cref(c).update({plan:I.draft,plans:(c.plans||[]).concat(pv).slice(-12),status:'3D setup ready',log:log(c,'3D setup ready',{v:I.draft.v}),msgs:(c.msgs||[]).concat({w:'staff',t:'Your treatment plan (version '+I.draft.v+') is ready for your review.',at:Date.now()})});await ipatch(c,{review:{s:'released',by,at:Date.now()}},'Released plan v'+I.draft.v+' to the doctor')}
+  await cref(c).update({plan:I.draft,plans:(c.plans||[]).concat(pv).slice(-12),status:'3D setup ready',log:log(c,'3D setup ready',{v:I.draft.v}),msgs:(c.msgs||[]).concat({w:'staff',t:'Your treatment plan (version '+I.draft.v+') is ready for your review.',at:Date.now()})});await ipatch(c,{review:{s:'released',by,at:Date.now()}},'Released plan v'+I.draft.v+' to the doctor');
+  if(USR&&USR.notify&&!c._demo)USR.notify(c._u,c._id).then(ok=>toast(ok?'The doctor was emailed that the setup is ready.':'Released. The email to the doctor was not sent; tell the doctor another way.')).catch(()=>{})}
  else if(a==='note'){const v=$('xnt').value.trim();if(v){const n={t:v,by,at:Date.now(),share:$('xsh').checked};if(n.share)await cref(c).update({msgs:(c.msgs||[]).concat({w:'staff',t:v,at:Date.now()})});await ipatch(c,{notes:(I.notes||[]).concat(n)},'Added a note'+(n.share?' (shared)':''))}}
  else if(a==='docs'){const fs=[...$('xdoc').files],s=$('xds');if(fs.length){const out=[];let n=0;for(const f of fs){s.textContent=`Uploading ${++n} of ${fs.length}`;const o=await put(f);out.push({...o,by,at:Date.now()})}await ipatch(c,{docs:(I.docs||[]).concat(out)},'Uploaded '+out.length+' document(s)')}}
  else if(a==='qcpass'){if(isSup()&&I.qc)await ipatch(c,{qc:Object.assign({},I.qc,{res:'passed',rat:Date.now(),note:($('xqn')||{value:''}).value.trim()})},'Quality check passed')}
@@ -3640,7 +3636,27 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
 const ARD={
  "Paste the code":"لصق الرمز",
  "The code could not be read. Copy it from the email, then paste it into the boxes.":"تعذّرت قراءة الرمز. انسخه من البريد ثم الصقه في الخانات.",
- "Use the email address Alignora invited. We send it a sign-in code; there is no password.":"استخدم البريد الإلكتروني الذي دعته ألاينورا. نرسل إليه رمز الدخول؛ لا توجد كلمة مرور.",
+ "Use the email address Alignora invited. The first time, we email you a sign-in code and you choose a password.":"استخدم البريد الإلكتروني الذي دعته ألاينورا. في المرة الأولى نرسل إليك رمز دخول ثم تختار كلمة مرور.",
+ "Sign in with your email address and password.":"سجّل الدخول ببريدك الإلكتروني وكلمة المرور.",
+ "Password":"كلمة المرور",
+ "First time here, or forgot your password?":"أول مرة هنا، أو نسيت كلمة المرور؟",
+ "Email me a sign-in code":"أرسل لي رمز دخول",
+ "Enter your password.":"اكتب كلمة المرور.",
+ "The email address or password is not right. If this is your first time, or you forgot the password, ask for a sign-in code below.":"البريد الإلكتروني أو كلمة المرور غير صحيحة. إذا كانت هذه أول مرة، أو نسيت كلمة المرور، اطلب رمز دخول من الأسفل.",
+ "Choose a password":"اختر كلمة مرور",
+ "From now on you sign in with your email address and this password. Use at least 10 characters.":"من الآن تسجّل الدخول ببريدك الإلكتروني وهذه الكلمة. استخدم 10 أحرف على الأقل.",
+ "New password":"كلمة المرور الجديدة",
+ "Repeat the password":"أعد كتابة كلمة المرور",
+ "Save password":"حفظ كلمة المرور",
+ "Use at least 10 characters.":"استخدم 10 أحرف على الأقل.",
+ "The two passwords are not the same.":"كلمتا المرور غير متطابقتين.",
+ "The password could not be saved. Try a different one, or sign out and sign in again with a code from the email first.":"تعذّر حفظ كلمة المرور. جرّب كلمة أخرى، أو سجّل الخروج ثم ادخل برمز من البريد أولًا.",
+ "Not now":"ليس الآن",
+ "The doctor was emailed that the setup is ready.":"أُرسل بريد إلى الطبيب بأن الإعداد جاهز.",
+ "Released. The email to the doctor was not sent; tell the doctor another way.":"تم الإصدار. لم يُرسل البريد إلى الطبيب؛ أبلغه بطريقة أخرى.",
+ "Saving…":"جارٍ الحفظ…",
+ "Password saved":"تم حفظ كلمة المرور",
+ "Set or change the password":"تعيين كلمة المرور أو تغييرها",
  "Sending…":"جارٍ الإرسال…",
  "Enter a valid email address.":"اكتب بريدًا إلكترونيًا صحيحًا.",
  "No account yet?":"ليس لديك حساب بعد؟",
@@ -3745,7 +3761,7 @@ const ARX=[[/^Example: (.+)$/,m=>'مثال: '+ART(m[1])],
  [/^(.+) takes one file\. Choose only the new scan\.$/,m=>'«'+ART(m[1])+'» يقبل ملفًا واحدًا. اختر المسح الجديد فقط.'],
  [/^Could not (add|save): (.*)$/,m=>(m[1]==='add'?'تعذرت الإضافة: ':'تعذر الحفظ: ')+m[2]],
  [/^Records added to (\S+)\.$/,m=>'أُضيفت السجلات إلى '+m[1]+'.'],
- [/^You sign in with a code that Alignora emails to you(?: at (\S+))?\. There is no password\. To change the sign-in address, write to Alignora\.$/,m=>'تسجّل الدخول برمز ترسله ألاينورا إلى بريدك الإلكتروني'+(m[1]?' ('+m[1]+')':'')+'. لا توجد كلمة مرور. لتغيير عنوان تسجيل الدخول، راسل ألاينورا.']];
+ [/^You sign in with your email address(?: \((\S+)\))? and a password\. If you forget the password, ask for a sign-in code in the sign-in box\. To change the sign-in address, write to Alignora\.$/,m=>'تسجّل الدخول ببريدك الإلكتروني'+(m[1]?' ('+m[1]+')':'')+' وكلمة مرور. إذا نسيت كلمة المرور، اطلب رمز دخول من نافذة تسجيل الدخول. لتغيير عنوان تسجيل الدخول، راسل ألاينورا.']];
 
 const I18N=(()=>{const ATT=['placeholder','aria-label','title','alt'],TN=new WeakMap(),AN=new WeakMap(),norm=s=>s.replace(/\s+/g,' ').trim();let lang='en',mo=null,tm=0;
  const tr=s=>{const k=norm(s);if(!k)return null;if(AR[k]!=null)return AR[k];if(ARD[k]!=null)return ARD[k];for(const[re,f]of ARX){const m=re.exec(k);if(m)return f(m)}return null};
