@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-hdmI0w2BC/uRCy/q20ZK9HYGDEhRE7lrlFJWdzymoiU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-xhoQw2SWCUoCKTw6bqxDXJ7HKrpCsy7grda9NkIv5AQ=' 'sha256-LRygs7IlPOcpV+NhLTUtebiQQ3cBIHD5VkLaaW6o6HY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -1320,7 +1320,7 @@ const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','
 
 
 const PG={account:'account',app:'app',staff:'staff',home:'home',login:'home',how:'home',doctors:'home',results:'home',contact:'home',questions:'home',treat:'home',aim:'home',portal:'demo',demo:'demo',review:'demo',security:'demo',records:'records',packages:'packages',faq:'faq',case:'case',register:'register'};
-const PT={results:'Before and after',register:'Request access',records:'Records',packages:'Packages',faq:'FAQ',case:'New case',app:'My cases',staff:'Staff area',account:'Account',viewer:'3D viewer',demo:'Portal demo',signin:'Sign in'},PT0=document.title;let CURP='home';function setTitle(){let ar=false;try{ar=I18N.get()==='ar'}catch(e){}const t=s=>{try{return ar&&AR[s]||s}catch(e){return s}},n=PT[CURP];document.title=(n?t(n)+' | ':'')+t(PT0)} // page names for the browser tab
+const PT={register:'Request access',records:'Records',packages:'Packages',faq:'FAQ',case:'New case',app:'My cases',staff:'Staff area',account:'Account',viewer:'3D viewer',demo:'Portal demo',signin:'Sign in'},PT0=document.title;let CURP='home';function setTitle(){let ar=false;try{ar=I18N.get()==='ar'}catch(e){}const t=s=>{try{return ar&&AR[s]||s}catch(e){return s}},n=PT[CURP];document.title=(n?t(n)+' | ':'')+t(PT0)} // page names for the browser tab
 // Two addresses, two builds (see source/build_web.py). The build writes window.ALIGNORA_BUILD ('site' or 'app'); without it the
 // host name decides (alignora-dds.online is the site, app.alignora-dds.online is the portal), and anywhere else (the pilot page,
 // a local preview, the tests) the page behaves as one site. The site shows only Home and Request access: any other page, also
@@ -3119,14 +3119,9 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Facebook":"فيسبوك",
  "WhatsApp":"واتساب",
  // before and after
- "Before and after":"قبل وبعد",
- "A finished case, before and after treatment.":"حالة مكتملة، قبل العلاج وبعده.",
- "Before treatment and after treatment":"قبل العلاج وبعد العلاج",
  "Before":"قبل",
  "After":"بعد",
- "Move your pointer over the photo, or tap it, to see the teeth before treatment.":"مرّر المؤشر فوق الصورة أو المسها لترى الأسنان قبل العلاج.",
  "Ready to send your first case?":"هل أنت مستعد لإرسال أول حالة؟",
- "Front view of the teeth before treatment, crowded and uneven, and after treatment, aligned":"صورة أمامية للأسنان قبل العلاج وهي متزاحمة وغير منتظمة، وبعد العلاج وهي مصطفّة",
  // records
  "Everything a planner needs, nothing more":"كل ما يحتاجه فريق التخطيط، لا أكثر",
  "We collect the minimum patient information required for treatment, manufacturing, delivery and regulatory needs. Use a pseudonym or your own patient reference.":"نجمع أقل قدر من بيانات المريض اللازمة للعلاج والتصنيع والتسليم والمتطلبات التنظيمية. يمكنك استخدام اسم مستعار أو رقم المريض لديك.",
