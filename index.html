@@ -558,6 +558,8 @@ html[dir=rtl] input:is([type=email],[type=tel],[type=url]){direction:ltr;text-al
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .hero-cta .btn{margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
 .hero-art{display:flex;align-items:center;justify-content:center;min-width:0;pointer-events:none}
+/* the 3D picture (canvas, drawn by the hero script); the drawn arch (SVG) stays when the script cannot run */
+.hero-art canvas{display:none;width:100%;max-width:540px;height:auto;aspect-ratio:27/22}.hero-art.live canvas{display:block}.hero-art.live svg{display:none}.hero-art.live{pointer-events:auto}
 .hero-art svg{display:block;width:100%;max-width:460px;height:auto;animation:heroFloat 6s ease-in-out infinite}
 @keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.hero-art svg{animation:none}}
