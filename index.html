@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-fij55vb+o3lESyvmcGNJ4NSTCGL+s9HqIb7ddDrAIJc=' 'sha256-r46WHXe3BelnIMMMzXFZ81GsSugg/Gvsy6njqmT+80o='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-0XG0FmqsKNXTcnN8ta3T44PMLC/hDn6t7QQRaVpJSvA=' 'sha256-BoNKJ3fabqgNCg1WgMhjR080KVFMVk1QBn208p6NMtE=' 'sha256-fij55vb+o3lESyvmcGNJ4NSTCGL+s9HqIb7ddDrAIJc=' 'sha256-6eXhR1KPerbAip31Qi6MUYvFqVS7Dg54OLrcgdDbtqI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://vkyotxuscmcuryrhibby.supabase.co; connect-src 'self' blob: https://vkyotxuscmcuryrhibby.supabase.co wss://vkyotxuscmcuryrhibby.supabase.co; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alignora Digital Dental Services: clear aligner treatment planning and manufacturing for dentists. Send a case, review the 3D setup and follow every step online.">
 <meta name="robots" content="noindex">
@@ -585,6 +585,16 @@ main>section{padding-block:clamp(64px,8vw,96px)}
 .bapill{position:absolute;inset-block-start:12px;inset-inline-start:12px;padding:3px 12px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;line-height:1.5;border:1px solid var(--line)}
 .bafig:not(.js) .bagrid{display:none}
 .bafig.js>img{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none;border:0}
+/* before and after as a spotlight: the before photo fills the frame; a circle of light at the pointer shows the after photo */
+.baring,.bahint{display:none}
+.bafig.spot .bagrid{display:block;position:relative;max-width:900px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid var(--line);touch-action:pan-y;cursor:none;--mx:50%;--my:55%;--r:120px}
+.bafig.spot .bab{position:absolute;inset:0;border:0;border-radius:0;aspect-ratio:auto}
+.bafig.spot .bab.b{background-size:145.16% auto;background-position:54.29% 12.08%}
+.bafig.spot .bab.a{background-size:162.57% auto;background-position:44.8% 93.37%;-webkit-mask-image:radial-gradient(circle at var(--mx) var(--my),#000 calc(var(--r) - 10px),transparent var(--r));mask-image:radial-gradient(circle at var(--mx) var(--my),#000 calc(var(--r) - 10px),transparent var(--r))}
+.bafig.spot .bab.a .bapill{display:none}
+.bafig.spot .baring{display:block;position:absolute;left:var(--mx);top:var(--my);width:calc(var(--r)*2 - 6px);height:calc(var(--r)*2 - 6px);transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.18),0 10px 30px rgba(0,0,0,.35);pointer-events:none}
+.bafig.spot .baring .bapill{inset:auto;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.bafig.spot .bahint{display:block;margin:10px 0 0;color:var(--muted);font-size:14px}
 @media(max-width:560px){.bagrid{grid-template-columns:1fr}}
 .cta-strip{margin-block:48px}
 .cta-band{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;padding:32px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
@@ -3066,6 +3076,7 @@ const AR={"Skip to content":"انتقل إلى المحتوى",
  "Before treatment and after treatment":"قبل العلاج وبعد العلاج",
  "Before":"قبل",
  "After":"بعد",
+ "Move your pointer over the photo, or tap it, to see the teeth after treatment.":"مرّر المؤشر فوق الصورة أو المسها لترى الأسنان بعد العلاج.",
  "Ready to send your first case?":"هل أنت مستعد لإرسال أول حالة؟",
  "Front view of the teeth before treatment, crowded and uneven, and after treatment, aligned":"صورة أمامية للأسنان قبل العلاج وهي متزاحمة وغير منتظمة، وبعد العلاج وهي مصطفّة",
  // records
